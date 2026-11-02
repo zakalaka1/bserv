@@ -68,6 +68,30 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Admin-only list of phone numbers that should not book service. The
+    // document id is the number's digits, so a number stays blocked however it
+    // happens to be punctuated on a booking.
+    match /blockedPhones/{digits} {
+      allow get, list: if isAdmin();
+
+      allow create: if isAdmin()
+        && digits.matches('[0-9]{10}')
+        && request.resource.data.keys().hasAll([
+          'phone', 'blockedAt', 'blockedBy'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'phone', 'blockedAt', 'blockedBy'
+        ])
+        && request.resource.data.phone is string
+        && request.resource.data.phone.matches('^[0-9]{3}-[0-9]{3}-[0-9]{4}$')
+        && request.resource.data.blockedAt == request.time
+        && request.resource.data.blockedBy == request.auth.uid;
+
+      // A block is either present or lifted; there is nothing to edit.
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
     match /appointments/{appointmentId} {
       function ownsAppointment() {
         return signedIn() && resource.data.userId == request.auth.uid;

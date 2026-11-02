@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../app/app_config.dart';
 import '../../data/appointments/appointment_repository.dart';
+import '../../data/blocked_phones/blocked_phone_repository.dart';
 import '../../features/service_area/service_area_map.dart';
 import '../../l10n/app_localizations.dart';
+import '../../services/phone_dialer.dart';
 
 /// The four bookable times of a working day, in display order.
 enum _DetailsTimeSlot { morning, midday, afternoon, evening }
@@ -21,6 +24,7 @@ class ReviewBookingDetailsScreen extends StatefulWidget {
     required this.date,
     required this.onDateChanged,
     required this.appointmentRepository,
+    required this.blockedPhoneRepository,
     required this.blockedOffTimes,
   });
 
@@ -31,6 +35,9 @@ class ReviewBookingDetailsScreen extends StatefulWidget {
   final ValueChanged<DateTime> onDateChanged;
 
   final AppointmentRepository appointmentRepository;
+
+  /// The admin-only block list, keyed by phone digits.
+  final BlockedPhoneRepository blockedPhoneRepository;
 
   /// Blocked-off slots across all dates, filtered to [date] when displayed.
   final Stream<List<BlockedOffTime>> blockedOffTimes;
@@ -46,11 +53,17 @@ class _ReviewBookingDetailsScreenState
 
   late Stream<List<AppointmentRecord>> _appointments;
 
+  /// The digits of every blocked number; the cards badge the matching phones.
+  late Stream<Set<String>> _blockedDigits;
+
   /// Download URLs are fetched once per appointment, not on every rebuild.
   final Map<String, Future<String?>> _photoUrls = {};
 
   /// Set while a status change is in flight so the controls stay disabled.
   String? _updatingAppointmentId;
+
+  /// The digits of the number whose block is being written, if any.
+  String? _togglingBlockedPhone;
 
   @override
   void initState() {
@@ -58,6 +71,7 @@ class _ReviewBookingDetailsScreenState
     _appointments = widget.appointmentRepository.watchAppointmentsByDate(
       widget.date,
     );
+    _blockedDigits = widget.blockedPhoneRepository.watchBlockedDigits();
   }
 
   @override
@@ -133,6 +147,34 @@ class _ReviewBookingDetailsScreenState
     }
   }
 
+  /// Blocks or lifts the block on [phone], keeping the control disabled while
+  /// the write is in flight. The list itself comes back through the stream, so
+  /// the screen never guesses at the new state.
+  Future<void> _toggleBlock(
+    AppLocalizations localizations,
+    String phone,
+    bool isBlocked,
+  ) async {
+    final digits = phoneDigits(phone);
+    if (_togglingBlockedPhone != null) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _togglingBlockedPhone = digits);
+    try {
+      if (isBlocked) {
+        await widget.blockedPhoneRepository.unblockPhone(phone);
+      } else {
+        await widget.blockedPhoneRepository.blockPhone(phone);
+      }
+    } catch (_) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(localizations.blockPhoneFailed)));
+    } finally {
+      if (mounted) setState(() => _togglingBlockedPhone = null);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context)!;
@@ -163,50 +205,66 @@ class _ReviewBookingDetailsScreenState
                     ConnectionState.waiting &&
                 !appointmentsSnapshot.hasData;
 
-            return SafeArea(
-              child: Center(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 24),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 720),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _buildDateHeader(localizations),
-                        const SizedBox(height: 16),
-                        if (appointmentsSnapshot.hasError)
-                          Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Text(
-                              localizations.reviewDetailsLoadFailed,
-                              textAlign: TextAlign.center,
-                            ),
-                          )
-                        else if (isLoading)
-                          const Padding(
-                            padding: EdgeInsets.all(24),
-                            child: Center(child: CircularProgressIndicator()),
-                          )
-                        else
-                          for (final timeSlot in _DetailsTimeSlot.values)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: _buildSlotCard(
-                                localizations,
-                                timeSlot,
-                                blockedSlots: blockedSlots,
-                                appointment:
-                                    appointmentsBySlot[_slotLabel(
-                                      localizations,
-                                      timeSlot,
-                                    )],
-                              ),
-                            ),
-                      ],
+            return StreamBuilder<Set<String>>(
+              stream: _blockedDigits,
+              builder: (context, blockedDigitsSnapshot) {
+                final blockedDigits =
+                    blockedDigitsSnapshot.data ?? const <String>{};
+
+                return SafeArea(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        16,
+                        12,
+                        16,
+                        24,
+                      ),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 720),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _buildDateHeader(localizations),
+                            const SizedBox(height: 16),
+                            if (appointmentsSnapshot.hasError)
+                              Padding(
+                                padding: const EdgeInsets.all(24),
+                                child: Text(
+                                  localizations.reviewDetailsLoadFailed,
+                                  textAlign: TextAlign.center,
+                                ),
+                              )
+                            else if (isLoading)
+                              const Padding(
+                                padding: EdgeInsets.all(24),
+                                child: Center(
+                                  child: CircularProgressIndicator(),
+                                ),
+                              )
+                            else
+                              for (final timeSlot in _DetailsTimeSlot.values)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: _buildSlotCard(
+                                    localizations,
+                                    timeSlot,
+                                    blockedSlots: blockedSlots,
+                                    blockedDigits: blockedDigits,
+                                    appointment:
+                                        appointmentsBySlot[_slotLabel(
+                                          localizations,
+                                          timeSlot,
+                                        )],
+                                  ),
+                                ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
+                );
+              },
             );
           },
         );
@@ -255,6 +313,7 @@ class _ReviewBookingDetailsScreenState
     AppLocalizations localizations,
     _DetailsTimeSlot timeSlot, {
     required Set<String> blockedSlots,
+    required Set<String> blockedDigits,
     required AppointmentRecord? appointment,
   }) {
     final label = _slotLabel(localizations, timeSlot);
@@ -306,7 +365,11 @@ class _ReviewBookingDetailsScreenState
               ),
             ],
             if (appointment != null) ...[
-              ..._buildBookingDetails(localizations, appointment),
+              ..._buildBookingDetails(
+                localizations,
+                appointment,
+                blockedDigits,
+              ),
               const SizedBox(height: 8),
               _buildStatusControl(localizations, timeSlot, appointment),
               const SizedBox(height: 4),
@@ -379,6 +442,7 @@ class _ReviewBookingDetailsScreenState
   List<Widget> _buildBookingDetails(
     AppLocalizations localizations,
     AppointmentRecord appointment,
+    Set<String> blockedDigits,
   ) {
     // Empty fields are skipped so legacy bookings don't show blank rows.
     final address = [
@@ -397,7 +461,11 @@ class _ReviewBookingDetailsScreenState
       if (appointment.customerName.trim().isNotEmpty)
         _infoRow(localizations.customerName, appointment.customerName.trim()),
       if (appointment.phone.trim().isNotEmpty)
-        _infoRow(localizations.phone, appointment.phone.trim()),
+        _phoneRow(
+          localizations,
+          appointment.phone.trim(),
+          isBlocked: blockedDigits.contains(phoneDigits(appointment.phone)),
+        ),
       if (address.isNotEmpty) _infoRow(localizations.address, address),
       if (appointment.issueDescription.trim().isNotEmpty)
         _infoRow(
@@ -429,6 +497,141 @@ class _ReviewBookingDetailsScreenState
         ],
       ),
     );
+  }
+
+  /// The customer's phone as a dialer link, so an admin reviewing a booking on
+  /// a phone can call back without retyping the number. Platforms without a
+  /// dialer (desktop web) get the number copied to the clipboard instead.
+  ///
+  /// A blocked number shows as a red pill instead of a link, with the action
+  /// that lifts the block beside it.
+  Widget _phoneRow(
+    AppLocalizations localizations,
+    String phone, {
+    required bool isBlocked,
+  }) {
+    final theme = Theme.of(context);
+    final dialUri = phoneDialUri(phone);
+    final canBlock = isBlockablePhone(phone);
+    final isToggling = _togglingBlockedPhone == phoneDigits(phone);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(localizations.phone, style: theme.textTheme.labelMedium),
+          const SizedBox(height: 2),
+          // Wrap rather than Row: a long number plus its action must not
+          // overflow a narrow phone screen.
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (isBlocked)
+                _blockedPhonePill(phone)
+              else if (dialUri == null)
+                // Nothing dialable in the stored value; keep it readable.
+                SelectableText(phone, style: theme.textTheme.bodyMedium)
+              else
+                _phoneLink(localizations, phone, dialUri),
+              if (canBlock)
+                OutlinedButton.icon(
+                  key: ValueKey(
+                    isBlocked ? 'review-phone-unblock' : 'review-phone-block',
+                  ),
+                  onPressed: isToggling
+                      ? null
+                      : () => _toggleBlock(localizations, phone, isBlocked),
+                  icon: Icon(
+                    isBlocked ? Icons.lock_open : Icons.block,
+                    size: 18,
+                  ),
+                  label: Text(
+                    isBlocked
+                        ? localizations.unblockPhone
+                        : localizations.blockPhone,
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The number as a red pill once it is on the block list, matching the
+  /// cancelled-status pill above it.
+  Widget _blockedPhonePill(String phone) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Chip(
+      avatar: Icon(Icons.block, size: 18, color: colorScheme.onErrorContainer),
+      label: Text(phone, style: TextStyle(color: colorScheme.onErrorContainer)),
+      backgroundColor: colorScheme.errorContainer,
+      side: BorderSide.none,
+      visualDensity: VisualDensity.compact,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    );
+  }
+
+  /// The underline-and-icon link that opens the dialer.
+  Widget _phoneLink(AppLocalizations localizations, String phone, Uri dialUri) {
+    final theme = Theme.of(context);
+
+    return Semantics(
+      link: true,
+      label: '${localizations.phone}: $phone',
+      excludeSemantics: true,
+      child: InkWell(
+        key: const ValueKey('review-phone-call'),
+        onTap: () => _dialPhone(localizations, phone, dialUri),
+        borderRadius: BorderRadius.circular(4),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                phone,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.primary,
+                  decoration: TextDecoration.underline,
+                  decorationColor: theme.colorScheme.primary,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Icon(
+                Icons.phone_in_talk_outlined,
+                size: 16,
+                color: theme.colorScheme.primary,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _dialPhone(
+    AppLocalizations localizations,
+    String phone,
+    Uri dialUri,
+  ) async {
+    if (await dialPhoneNumber(dialUri)) {
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
+    await Clipboard.setData(ClipboardData(text: phone));
+    if (!mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(localizations.phoneNumberNotDialed)));
   }
 
   Widget _buildStatusControl(

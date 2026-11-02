@@ -43,5 +43,17 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- Package visibility (Android 11+) for the `tel:` link the admin
+             Review screen opens with url_launcher. Its canLaunchUrl check
+             resolves an ACTION_VIEW intent, hence the VIEW entry; DIAL covers
+             any caller that dials explicitly. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="tel"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.DIAL"/>
+            <data android:scheme="tel"/>
+        </intent>
     </queries>
 </manifest>

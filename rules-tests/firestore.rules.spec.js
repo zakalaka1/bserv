@@ -854,6 +854,87 @@ describe('userSettings', () => {
   });
 });
 
+describe('blockedPhones', () => {
+  const digits = '4165550100';
+  const path = `blockedPhones/${digits}`;
+
+  /** A block document as written by `blockPhone`. */
+  function blockedPhoneData(overrides = {}) {
+    return {
+      phone: '416-555-0100',
+      blockedAt: serverTimestamp(),
+      blockedBy: ADMIN_UID,
+      ...overrides,
+    };
+  }
+
+  it('lets an admin block, read, list and lift a number', async () => {
+    const db = adminDb();
+
+    await assertSucceeds(setDoc(doc(db, path), blockedPhoneData()));
+    await assertSucceeds(getDoc(doc(db, path)));
+    await assertSucceeds(getDocs(collection(db, 'blockedPhones')));
+    await assertSucceeds(deleteDoc(doc(db, path)));
+  });
+
+  it('keeps the block list hidden from customers and visitors', async () => {
+    await seedDocuments({
+      [path]: {
+        phone: '416-555-0100',
+        blockedAt: Timestamp.now(),
+        blockedBy: ADMIN_UID,
+      },
+    });
+
+    await assertFails(getDoc(doc(userDb(), path)));
+    await assertFails(getDocs(collection(userDb(), 'blockedPhones')));
+    await assertFails(setDoc(doc(userDb(), path), blockedPhoneData()));
+    await assertFails(deleteDoc(doc(userDb(), path)));
+
+    const db = anonDb();
+    await assertFails(getDoc(doc(db, path)));
+    await assertFails(getDocs(collection(db, 'blockedPhones')));
+    await assertFails(setDoc(doc(db, path), blockedPhoneData()));
+  });
+
+  it('refuses keys and fields the app never writes', async () => {
+    const db = adminDb();
+
+    // The document id must be the number's ten digits.
+    await assertFails(
+      setDoc(doc(db, 'blockedPhones/416-555-0100'), blockedPhoneData()),
+    );
+    await assertFails(
+      setDoc(doc(db, 'blockedPhones/416555010'), blockedPhoneData()),
+    );
+    // The stored number must be in the app's display format.
+    await assertFails(
+      setDoc(doc(db, path), blockedPhoneData({ phone: '4165550100' })),
+    );
+    await assertFails(
+      setDoc(doc(db, path), blockedPhoneData({ blockedBy: 'someone-else' })),
+    );
+    await assertFails(setDoc(doc(db, path), blockedPhoneData({ extra: true })));
+    await assertFails(
+      setDoc(doc(db, path), { phone: '416-555-0100', blockedBy: ADMIN_UID }),
+    );
+  });
+
+  it('refuses editing a block', async () => {
+    await seedDocuments({
+      [path]: {
+        phone: '416-555-0100',
+        blockedAt: Timestamp.now(),
+        blockedBy: ADMIN_UID,
+      },
+    });
+
+    await assertFails(
+      updateDoc(doc(adminDb(), path), { phone: '416-555-0101' }),
+    );
+  });
+});
+
 describe('the admin claim', () => {
   it('only accepts the boolean true value', async () => {
     const falseClaim = testEnv

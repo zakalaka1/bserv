@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../data/appointments/appointment_repository.dart';
+import '../data/blocked_phones/blocked_phone_repository.dart';
 import '../data/content/business_content_repository.dart';
 import '../data/content/work_notes_repository.dart';
 import '../features/announcements/announcements_screen.dart';
@@ -39,6 +40,7 @@ class BookServiceShell extends StatefulWidget {
     required this.isAdminLoggedIn,
     required this.authGateway,
     required this.appointmentRepository,
+    required this.blockedPhoneRepository,
     required this.businessContentRepository,
     required this.workNotesRepository,
     required this.isLeftHanded,
@@ -50,6 +52,7 @@ class BookServiceShell extends StatefulWidget {
   final bool isAuthenticated;
   final AuthGateway authGateway;
   final AppointmentRepository appointmentRepository;
+  final BlockedPhoneRepository blockedPhoneRepository;
   final BusinessContentRepository businessContentRepository;
   final WorkNotesRepository workNotesRepository;
   final bool isLeftHanded;
@@ -411,6 +414,7 @@ class _BookServiceShellState extends State<BookServiceShell> {
               date: _reviewDate ?? DateUtils.dateOnly(DateTime.now()),
               onDateChanged: (date) => setState(() => _reviewDate = date),
               appointmentRepository: widget.appointmentRepository,
+              blockedPhoneRepository: widget.blockedPhoneRepository,
               blockedOffTimes: _blockedOffTimes,
             )
           : _showReviewScreen

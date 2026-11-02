@@ -1,11 +1,14 @@
 import 'package:bserv/app/app_config.dart';
 import 'package:bserv/app/book_service_app.dart';
 import 'package:bserv/data/appointments/appointment_repository.dart';
+import 'package:bserv/data/blocked_phones/blocked_phone_repository.dart';
 import 'package:bserv/data/content/business_content_repository.dart';
 import 'package:bserv/data/content/work_notes_repository.dart';
 import 'package:bserv/data/user/user_settings_repository.dart';
 import 'package:bserv/services/auth_gateway.dart';
+import 'package:bserv/services/phone_dialer.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -272,6 +275,38 @@ class _TestUserSettingsRepository implements UserSettingsRepository {
   }
 }
 
+class _TestBlockedPhoneRepository implements BlockedPhoneRepository {
+  _TestBlockedPhoneRepository({Set<String> blockedDigits = const {}})
+    : _blocked = {...blockedDigits};
+
+  final Set<String> _blocked;
+  final _controller = StreamController<Set<String>>.broadcast();
+  final blocked = <String>[];
+  final unblocked = <String>[];
+
+  @override
+  Stream<Set<String>> watchBlockedDigits() async* {
+    yield {..._blocked};
+    yield* _controller.stream;
+  }
+
+  @override
+  Future<void> blockPhone(String phone) async {
+    blocked.add(phone);
+    _blocked.add(phoneDigits(phone));
+    _controller.add({..._blocked});
+  }
+
+  @override
+  Future<void> unblockPhone(String phone) async {
+    unblocked.add(phone);
+    _blocked.remove(phoneDigits(phone));
+    _controller.add({..._blocked});
+  }
+
+  Future<void> dispose() => _controller.close();
+}
+
 Future<_TestAuthGateway> _pumpApp(
   WidgetTester tester, {
   bool adminClaim = false,
@@ -279,6 +314,7 @@ Future<_TestAuthGateway> _pumpApp(
   bool startAsAuthenticated = false,
   Object? adminSignInError,
   AppointmentRepository? appointmentRepository,
+  BlockedPhoneRepository? blockedPhoneRepository,
   BusinessContentRepository? businessContentRepository,
   WorkNotesRepository? workNotesRepository,
   UserSettingsRepository? userSettingsRepository,
@@ -305,11 +341,16 @@ Future<_TestAuthGateway> _pumpApp(
   }
   final settingsRepository =
       userSettingsRepository ?? _TestUserSettingsRepository();
+  final blockedPhones = blockedPhoneRepository ?? _TestBlockedPhoneRepository();
+  if (blockedPhones case final _TestBlockedPhoneRepository repository) {
+    addTearDown(repository.dispose);
+  }
   await tester.pumpWidget(
     BookServiceApp(
       authGateway: authGateway,
       appointmentRepository:
           appointmentRepository ?? _TestAppointmentRepository(),
+      blockedPhoneRepository: blockedPhones,
       businessContentRepository: contentRepository,
       workNotesRepository: notesRepository,
       userSettingsRepository: settingsRepository,
@@ -2161,6 +2202,159 @@ void main() {
       tester.getTopRight(details).dx,
       lessThan(tester.getTopLeft(hour).dx),
     );
+  });
+
+  testWidgets('Admin Review details dials the phone, copying it as a fallback', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    // The dialer is a platform channel, so the launch is recorded instead.
+    final dialled = <Uri>[];
+    debugPhoneLauncherOverride = (uri) async {
+      dialled.add(uri);
+      return true;
+    };
+    addTearDown(() => debugPhoneLauncherOverride = null);
+
+    var workday = DateUtils.dateOnly(DateTime.now());
+    while (!BookingSchedule.workingWeekdays.contains(workday.weekday)) {
+      workday = workday.add(const Duration(days: 1));
+    }
+
+    final appointmentRepository = _TestAppointmentRepository(
+      appointments: [
+        AppointmentRecord(
+          id: 'apt-dial',
+          appointmentDate: workday,
+          timeSlot: '9 am - 11 am',
+          customerName: 'Ada Lovelace',
+          phone: '416-555-0100',
+          streetAddress: '12 King St',
+          city: 'Toronto',
+          postalCode: 'M5H 1A1',
+          issueDescription: 'Leaking tap',
+          serviceType: 'maintain heat',
+          status: 'scheduled',
+          createdAt: DateTime(2026, 1, 1),
+        ),
+      ],
+    );
+    appointmentRepository.bookedSlots.add(
+      BookedSlot(date: workday, timeSlot: '9 am - 11 am'),
+    );
+
+    await _pumpApp(
+      tester,
+      startAsAdmin: true,
+      appointmentRepository: appointmentRepository,
+    );
+    await _openMorningReviewDetails(tester);
+
+    // The stored display format stays on screen; only the dial URI is stripped.
+    expect(find.text('416-555-0100'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('review-phone-call')));
+    await tester.pumpAndSettle();
+
+    expect(dialled, [Uri.parse('tel:4165550100')]);
+
+    // A platform without a dialer (desktop web) keeps the number reachable by
+    // copying it and explaining what happened.
+    final clipboard = <MethodCall>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          clipboard.add(call);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+
+    debugPhoneLauncherOverride = (uri) async => false;
+    await tester.tap(find.byKey(const ValueKey('review-phone-call')));
+    await tester.pumpAndSettle();
+
+    expect(clipboard.single.arguments, {'text': '416-555-0100'});
+    expect(dialled, [Uri.parse('tel:4165550100')]);
+    expect(find.byType(SnackBar), findsOneWidget);
+  });
+
+  testWidgets('Admin Review details blocks and unblocks a phone number', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final blockedRepository = _TestBlockedPhoneRepository();
+    var workday = DateUtils.dateOnly(DateTime.now());
+    while (!BookingSchedule.workingWeekdays.contains(workday.weekday)) {
+      workday = workday.add(const Duration(days: 1));
+    }
+
+    final appointmentRepository = _TestAppointmentRepository(
+      appointments: [
+        AppointmentRecord(
+          id: 'apt-block',
+          appointmentDate: workday,
+          timeSlot: '9 am - 11 am',
+          customerName: 'Ada Lovelace',
+          phone: '416-555-0100',
+          streetAddress: '12 King St',
+          city: 'Toronto',
+          postalCode: 'M5H 1A1',
+          issueDescription: 'Leaking tap',
+          serviceType: 'maintain heat',
+          status: 'scheduled',
+          createdAt: DateTime(2026, 1, 1),
+        ),
+      ],
+    );
+    appointmentRepository.bookedSlots.add(
+      BookedSlot(date: workday, timeSlot: '9 am - 11 am'),
+    );
+
+    await _pumpApp(
+      tester,
+      startAsAdmin: true,
+      appointmentRepository: appointmentRepository,
+      blockedPhoneRepository: blockedRepository,
+    );
+    await _openMorningReviewDetails(tester);
+
+    // Not blocked: the number is a dial link with a Block action beside it.
+    expect(find.byKey(const ValueKey('review-phone-call')), findsOneWidget);
+    expect(find.byKey(const ValueKey('review-phone-block')), findsOneWidget);
+    expect(find.widgetWithText(Chip, '416-555-0100'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('review-phone-block')));
+    await tester.pumpAndSettle();
+
+    expect(blockedRepository.blocked, ['416-555-0100']);
+    // Blocked numbers move into the red pill; only Unblock stays actionable.
+    expect(find.byKey(const ValueKey('review-phone-call')), findsNothing);
+    expect(find.byKey(const ValueKey('review-phone-unblock')), findsOneWidget);
+    expect(find.widgetWithText(Chip, '416-555-0100'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('review-phone-unblock')));
+    await tester.pumpAndSettle();
+
+    expect(blockedRepository.unblocked, ['416-555-0100']);
+    expect(find.byKey(const ValueKey('review-phone-call')), findsOneWidget);
+    expect(find.byKey(const ValueKey('review-phone-block')), findsOneWidget);
+    expect(find.widgetWithText(Chip, '416-555-0100'), findsNothing);
   });
 
   testWidgets('Left-handed mode moves the Block-off checkbox under the thumb', (

@@ -329,6 +329,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'Use 9999999999, 999-999-9999, or 999-9999999 format.';
 
   @override
+  String get phoneNumberNotDialed =>
+      'This device cannot open the dialer. The phone number was copied instead.';
+
+  @override
+  String get blockPhone => 'Block';
+
+  @override
+  String get unblockPhone => 'Unblock';
+
+  @override
+  String get blockPhoneFailed =>
+      'Could not update the blocked number. Please try again.';
+
+  @override
   String get numberAndStreet => 'Number and street';
 
   @override

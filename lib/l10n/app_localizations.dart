@@ -688,6 +688,30 @@ abstract class AppLocalizations {
   /// **'Use 9999999999, 999-999-9999, or 999-9999999 format.'**
   String get phoneInvalid;
 
+  /// No description provided for @phoneNumberNotDialed.
+  ///
+  /// In en, this message translates to:
+  /// **'This device cannot open the dialer. The phone number was copied instead.'**
+  String get phoneNumberNotDialed;
+
+  /// No description provided for @blockPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get blockPhone;
+
+  /// No description provided for @unblockPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get unblockPhone;
+
+  /// No description provided for @blockPhoneFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update the blocked number. Please try again.'**
+  String get blockPhoneFailed;
+
   /// No description provided for @numberAndStreet.
   ///
   /// In en, this message translates to:

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../data/appointments/appointment_repository.dart';
+import '../data/blocked_phones/blocked_phone_repository.dart';
 import '../data/content/business_content_repository.dart';
 import '../data/content/work_notes_repository.dart';
 import '../data/user/user_settings_repository.dart';
@@ -16,6 +17,7 @@ class BookServiceApp extends StatefulWidget {
     super.key,
     required this.authGateway,
     required this.appointmentRepository,
+    required this.blockedPhoneRepository,
     required this.businessContentRepository,
     required this.workNotesRepository,
     required this.userSettingsRepository,
@@ -23,6 +25,7 @@ class BookServiceApp extends StatefulWidget {
 
   final AuthGateway authGateway;
   final AppointmentRepository appointmentRepository;
+  final BlockedPhoneRepository blockedPhoneRepository;
   final BusinessContentRepository businessContentRepository;
   final WorkNotesRepository workNotesRepository;
   final UserSettingsRepository userSettingsRepository;
@@ -164,6 +167,7 @@ class _BookServiceAppState extends State<BookServiceApp> {
         isAuthenticated: _authState.isAuthenticated,
         authGateway: widget.authGateway,
         appointmentRepository: widget.appointmentRepository,
+        blockedPhoneRepository: widget.blockedPhoneRepository,
         businessContentRepository: widget.businessContentRepository,
         workNotesRepository: widget.workNotesRepository,
         isLeftHanded: _isLeftHanded,

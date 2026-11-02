@@ -258,6 +258,31 @@ object if the document write fails. Firestore Rules allow the owner to change
 allow `photoPath` to be added only when the booking has none; `storage.rules`
 already restricts uploads to the customer's own folder.
 
+### Blocked Phone Numbers
+
+Review details shows the customer's phone as a `tel:` link, so an admin on a
+phone can call back without retyping the number. Platforms with no dialer
+(desktop web) get the number copied to the clipboard instead, with a snackbar
+explaining what happened. The Android manifest declares the tel `ACTION_VIEW`
+and `ACTION_DIAL` queries, so the link resolves on Android 11 and later.
+
+Beside the number, **Block** flags it in the admin-only `blockedPhones`
+collection; once a number is on the list it renders as a red pill with an
+**Unblock** action instead of the link. Each document is keyed by the number's
+digits (`blockedPhones/4165550182`), so the same customer is recognised however
+the number was punctuated when it was booked, and the fields are `phone` (the
+stored `999-999-9999` display form), `blockedAt` (a server timestamp), and
+`blockedBy` (the admin's uid). The list streams into every slot card, so a block
+made on one booking shows on every booking from that number. Only a saved
+ten-digit number offers the control; legacy values that are not ten digits stay
+readable but cannot be blocked.
+
+The rules let only an `admin: true` account get, list, create, or delete a
+block, and nothing can update one, so a number is either blocked or not.
+Blocking is a record for the admin: it does not yet stop a customer from booking
+again with that number. Deploy the rules with
+`firebase deploy --only firestore:rules --project bserv-512916`.
+
 ### Handedness and Theme
 
 The app bar carries a handedness toggle and a light/dark theme toggle. The
