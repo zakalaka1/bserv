@@ -6,3 +6,6 @@ analyzer:
     - android/**
     - ios/**
     - web/**
+    # firebase-tools ships Dart templates inside its npm package, which the
+    # analyzer would otherwise pick up from the rules-test dependencies.
+    - '**/node_modules/**'

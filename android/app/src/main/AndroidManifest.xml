@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
@@ -32,6 +33,18 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+
+        <!-- google-services.json makes the native Firebase SDK initialize a
+             default app at process start. Dart owns that decision instead
+             (see AppEnvironment: emulator vs. deployed), and initializing the
+             default app twice throws "[core/duplicate-app]" from main() before
+             runApp, which shows up as a blank screen. Removing the auto-init
+             provider leaves Firebase.initializeApp() as the only initializer;
+             the google-services resources themselves are still generated. -->
+        <provider
+            android:name="com.google.firebase.provider.FirebaseInitProvider"
+            android:authorities="${applicationId}.firebaseinitprovider"
+            tools:node="remove" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and
