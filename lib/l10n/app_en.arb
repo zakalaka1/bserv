@@ -1,7 +1,7 @@
 {
   "@@locale": "en",
   "appTitle": "Book Service",
-  "announcements": "Notes & Pricing",
+  "announcements": "Notices",
   "notes": "Notes",
   "pricing": "Pricing",
   "pricingNotAvailable": "Pricing information will be posted here.",
@@ -56,7 +56,7 @@
   "markScheduled": "Schedule",
   "markCancelled": "Cancel",
   "statusUpdateFailed": "Could not update the appointment status. Try again.",
-  "cancelAppointment": "Cancel appointment",
+  "cancelAppointment": "Cancel",
   "cancelAppointmentPrompt": "Are you sure?",
   "cancelAppointmentMessage": "This will cancel your appointment and free the time slot for another customer.",
   "yes": "Yes",
@@ -147,6 +147,23 @@
   "detailsReadyForReview": "Details are ready for review.",
   "bookedSuccessfully": "Appointment Booked",
   "bookingSaveFailed": "Could not save your appointment. Please try again.",
+  "bookingBlockedPhone": "We are unable to book an appointment at this time. Please try again later.",
+  "bookingLimitScheduledReached": "You can only hold {count} scheduled appointments at a time. Cancel or complete one to book again.",
+  "@bookingLimitScheduledReached": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookingLimitPerYearReached": "You have reached this year's limit of {count} appointments.",
+  "@bookingLimitPerYearReached": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "savingBooking": "Saving appointment…",
   "back": "Back",
   "bookingDateTime": "{date} · {time}",

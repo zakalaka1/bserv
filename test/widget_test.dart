@@ -304,6 +304,10 @@ class _TestBlockedPhoneRepository implements BlockedPhoneRepository {
     _controller.add({..._blocked});
   }
 
+  @override
+  Future<bool> isPhoneBlocked(String phone) async =>
+      _blocked.contains(phoneDigits(phone));
+
   Future<void> dispose() => _controller.close();
 }
 
@@ -412,6 +416,83 @@ Future<void> _openMorningReviewDetails(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Pushes the customer details form, submits a valid booking, and returns after
+/// the `onBook` stub has thrown a [BookingLimitExceededException] for [limit],
+/// leaving the refusal snackbar on screen.
+Future<void> _submitBookingRejectedByLimit(
+  WidgetTester tester,
+  BookingLimit limit,
+) async {
+  await _pumpApp(tester);
+  final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
+  unawaited(
+    navigator.push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          body: CustomerDetailsScreen(
+            serviceArea: serviceAreas.first,
+            serviceType: serviceTypes.first,
+            appointmentDate: DateUtils.dateOnly(DateTime.now()),
+            timeSlot: '9 am - 11 am',
+            onBook: (_) async => throw BookingLimitExceededException(limit),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+
+  await tester.enterText(
+    find.byKey(const ValueKey('customer-phone')),
+    '416-555-0182',
+  );
+  await tester.enterText(
+    find.byKey(const ValueKey('customer-postal-code')),
+    'M5V 2T6',
+  );
+  tester.testTextInput.hide();
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('book-customer-details')));
+  await tester.pumpAndSettle();
+}
+
+/// Pushes the customer details form, submits a valid booking, and returns after
+/// the `onBook` stub has thrown a [BlockedPhoneException], leaving the generic
+/// refusal snackbar on screen.
+Future<void> _submitBookingRejectedAsBlocked(WidgetTester tester) async {
+  await _pumpApp(tester);
+  final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
+  unawaited(
+    navigator.push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          body: CustomerDetailsScreen(
+            serviceArea: serviceAreas.first,
+            serviceType: serviceTypes.first,
+            appointmentDate: DateUtils.dateOnly(DateTime.now()),
+            timeSlot: '9 am - 11 am',
+            onBook: (_) async => throw const BlockedPhoneException(),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+
+  await tester.enterText(
+    find.byKey(const ValueKey('customer-phone')),
+    '416-555-0182',
+  );
+  await tester.enterText(
+    find.byKey(const ValueKey('customer-postal-code')),
+    'M5V 2T6',
+  );
+  tester.testTextInput.hide();
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('book-customer-details')));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('Announcements navigation opens the announcement screen', (
     tester,
@@ -428,7 +509,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('announcements-screen')), findsOneWidget);
-    expect(find.text('Notes & Pricing'), findsNWidgets(2));
+    expect(find.text('Notices'), findsNWidgets(2));
     expect(find.byKey(const ValueKey('notes-section')), findsOneWidget);
     expect(find.byKey(const ValueKey('pricing-section')), findsOneWidget);
     expect(find.text('Notes'), findsOneWidget);
@@ -729,8 +810,11 @@ void main() {
     expect(chip.backgroundColor, colorScheme.errorContainer);
     expect(avatar.icon, Icons.cancel_outlined);
     expect(avatar.color, colorScheme.onErrorContainer);
-    // A cancelled appointment can no longer be cancelled by the customer.
-    expect(find.byKey(const ValueKey('cancel-appointment')), findsNothing);
+    // A cancelled appointment can no longer be cancelled by the customer, so
+    // the control still sits on the status row but is disabled.
+    final cancelButton = find.byKey(const ValueKey('cancel-appointment'));
+    expect(cancelButton, findsOneWidget);
+    expect(tester.widget<OutlinedButton>(cancelButton).onPressed, isNull);
   });
 
   testWidgets('Customer can cancel an appointment before the deadline', (
@@ -807,7 +891,7 @@ void main() {
     expect(cancelButton, findsOneWidget);
   });
 
-  testWidgets('Cancel option is hidden inside the cancellation lead time', (
+  testWidgets('Cancel option is disabled inside the cancellation lead time', (
     tester,
   ) async {
     final appointmentRepository = _TestAppointmentRepository(
@@ -824,7 +908,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Scheduled'), findsOneWidget);
-    expect(find.byKey(const ValueKey('cancel-appointment')), findsNothing);
+    // The control is still shown, but disabled inside the lead time.
+    final cancelButton = find.byKey(const ValueKey('cancel-appointment'));
+    expect(cancelButton, findsOneWidget);
+    expect(tester.widget<OutlinedButton>(cancelButton).onPressed, isNull);
   });
 
   testWidgets('Customer can edit the appointment name inline', (tester) async {
@@ -1552,6 +1639,171 @@ void main() {
     );
   });
 
+  testWidgets(
+    'Booking is refused when the customer holds too many scheduled appointments',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await _submitBookingRejectedByLimit(
+        tester,
+        BookingLimit.scheduledAppointments,
+      );
+
+      expect(
+        find.text(
+          "You can only hold ${BookingLimits.maxScheduledAppointments} "
+          'scheduled appointments at a time. Cancel or complete one to book '
+          'again.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Appointment Booked'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('book-customer-details')),
+        findsOneWidget,
+      );
+
+      // Let the snackbar auto-dismiss so the test leaves no pending animation.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets(
+    'Booking is refused when the customer reaches the yearly appointment limit',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await _submitBookingRejectedByLimit(
+        tester,
+        BookingLimit.appointmentsPerYear,
+      );
+
+      expect(
+        find.text(
+          "You have reached this year's limit of "
+          '${BookingLimits.maxAppointmentsPerYear} appointments.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Appointment Booked'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('book-customer-details')),
+        findsOneWidget,
+      );
+
+      // Let the snackbar auto-dismiss so the test leaves no pending animation.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets(
+    'Booking is refused with a generic message when the phone is blocked',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await _submitBookingRejectedAsBlocked(tester);
+
+      expect(
+        find.text(
+          'We are unable to book an appointment at this time. '
+          'Please try again later.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Appointment Booked'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('book-customer-details')),
+        findsOneWidget,
+      );
+
+      // Let the snackbar auto-dismiss so the test leaves no pending animation.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets('A blocked phone number cannot complete the booking flow', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final appointmentRepository = _TestAppointmentRepository();
+    await _pumpApp(
+      tester,
+      startAsAuthenticated: true,
+      appointmentRepository: appointmentRepository,
+      blockedPhoneRepository: _TestBlockedPhoneRepository(
+        blockedDigits: {'4165550182'},
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('hotspot-downtown')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('continue-service-area')));
+    await tester.pumpAndSettle();
+
+    // The first bookable day is the calendar's default, and morning is free.
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('booking-slot-morning')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('booking-slot-morning')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('continue-selected-slot')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('continue-selected-slot')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('customer-phone')),
+      '416-555-0182',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('customer-postal-code')),
+      'M5V 2T6',
+    );
+    tester.testTextInput.hide();
+    await tester.dragUntilVisible(
+      find.byKey(const ValueKey('book-customer-details')),
+      find.byType(SingleChildScrollView).last,
+      const Offset(0, -250),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('book-customer-details')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'We are unable to book an appointment at this time. '
+        'Please try again later.',
+      ),
+      findsOneWidget,
+    );
+    // The blocked number never reaches the data layer.
+    expect(appointmentRepository.drafts, isEmpty);
+    expect(find.text('Appointment Booked'), findsNothing);
+
+    // Let the snackbar auto-dismiss so the test leaves no pending animation.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('App bar exposes overflow, handedness, and theme controls', (
     tester,
   ) async {
@@ -1757,7 +2009,7 @@ void main() {
     final theme = find.byKey(const ValueKey('theme-toggle'));
     final title = find.descendant(
       of: find.byType(AppBar),
-      matching: find.text('Notes & Pricing'),
+      matching: find.text('Notices'),
     );
 
     // There is no back arrow, so the mirrored controls are the whole group.
@@ -1785,7 +2037,7 @@ void main() {
     final overflow = find.byKey(const ValueKey('overflow-menu'));
     final title = find.descendant(
       of: find.byType(AppBar),
-      matching: find.text('Notes & Pricing'),
+      matching: find.text('Notices'),
     );
 
     // The title centers between the leading edge and the trailing controls.
@@ -2549,6 +2801,87 @@ void main() {
       expect(DateUtils.isSameDay(calendar.initialDate, workday), isTrue);
     },
   );
+
+  testWidgets('Review details shows the current booking for a re-booked slot', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    var workday = DateUtils.dateOnly(DateTime.now());
+    while (!BookingSchedule.workingWeekdays.contains(workday.weekday)) {
+      workday = workday.add(const Duration(days: 1));
+    }
+
+    final appointmentRepository = _TestAppointmentRepository(
+      appointments: [
+        // The booking that owns the slot today, created most recently.
+        AppointmentRecord(
+          id: 'apt-current',
+          appointmentDate: workday,
+          timeSlot: '9 am - 11 am',
+          customerName: 'Ada Lovelace',
+          phone: '416-555-0100',
+          streetAddress: '12 King St',
+          city: 'Toronto',
+          postalCode: 'M5H 1A1',
+          issueDescription: 'Leaking tap',
+          serviceType: 'maintain heat',
+          status: 'scheduled',
+          createdAt: DateTime(2026, 2, 1),
+        ),
+        // The cancellation it replaced, listed last so a last-wins map would
+        // still surface the stale record.
+        AppointmentRecord(
+          id: 'apt-superseded',
+          appointmentDate: workday,
+          timeSlot: '9 am - 11 am',
+          customerName: 'Grace Hopper',
+          phone: '416-555-0199',
+          streetAddress: '1 Old St',
+          city: 'Toronto',
+          postalCode: 'M5H 1A1',
+          issueDescription: 'Furnace noise',
+          serviceType: 'maintain heat',
+          status: 'cancelled',
+          createdAt: DateTime(2026, 1, 1),
+        ),
+      ],
+    );
+    appointmentRepository.bookedSlots.add(
+      BookedSlot(date: workday, timeSlot: '9 am - 11 am'),
+    );
+
+    await _pumpApp(
+      tester,
+      startAsAdmin: true,
+      appointmentRepository: appointmentRepository,
+    );
+    await tester.tap(find.byKey(const ValueKey('overflow-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('menu-item-review')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('review-details-morning')));
+    await tester.pumpAndSettle();
+
+    // The newest record owns the slot; the superseded cancellation must not
+    // leak into the details.
+    expect(find.text('Ada Lovelace'), findsOneWidget);
+    expect(find.text('416-555-0100'), findsOneWidget);
+    expect(find.text('Leaking tap'), findsOneWidget);
+    expect(find.text('Grace Hopper'), findsNothing);
+    expect(find.text('416-555-0199'), findsNothing);
+    expect(
+      tester
+          .widget<SegmentedButton<String>>(
+            find.byKey(const ValueKey('review-status-morning')),
+          )
+          .selected,
+      {'scheduled'},
+    );
+  });
 
   testWidgets('Review details can revert an appointment back to Scheduled', (
     tester,

@@ -5,7 +5,7 @@ import '../../l10n/app_localizations.dart';
 
 /// Admin-only free-form running notes, reachable from the overflow menu.
 ///
-/// Mirrors the Notes editor on the Notes & Pricing screen, but keeps a single,
+/// Mirrors the Notes editor on the Notices screen, but keeps a single,
 /// larger body of text that is never shown to customers.
 class WorkNotesScreen extends StatefulWidget {
   const WorkNotesScreen({super.key, required this.repository});

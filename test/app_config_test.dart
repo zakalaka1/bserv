@@ -349,4 +349,51 @@ void main() {
     expect(serviceTypeLabel(''), '');
     expect(serviceTypeLabel(null), '');
   });
+
+  group('BookingLimits', () {
+    test('the configured caps are positive', () {
+      expect(BookingLimits.maxAppointmentsPerYear, greaterThan(0));
+      expect(BookingLimits.maxScheduledAppointments, greaterThan(0));
+    });
+
+    test('a booking under both caps is allowed', () {
+      expect(
+        BookingLimits.violatedBy(
+          scheduledCount: BookingLimits.maxScheduledAppointments - 1,
+          appointmentsThisYear: BookingLimits.maxAppointmentsPerYear - 1,
+        ),
+        isNull,
+      );
+    });
+
+    test('reaching the scheduled cap blocks the booking', () {
+      expect(
+        BookingLimits.violatedBy(
+          scheduledCount: BookingLimits.maxScheduledAppointments,
+          appointmentsThisYear: 0,
+        ),
+        BookingLimit.scheduledAppointments,
+      );
+    });
+
+    test('reaching the yearly cap blocks the booking', () {
+      expect(
+        BookingLimits.violatedBy(
+          scheduledCount: 0,
+          appointmentsThisYear: BookingLimits.maxAppointmentsPerYear,
+        ),
+        BookingLimit.appointmentsPerYear,
+      );
+    });
+
+    test('the scheduled cap is reported when both caps are reached', () {
+      expect(
+        BookingLimits.violatedBy(
+          scheduledCount: BookingLimits.maxScheduledAppointments,
+          appointmentsThisYear: BookingLimits.maxAppointmentsPerYear,
+        ),
+        BookingLimit.scheduledAppointments,
+      );
+    });
+  });
 }

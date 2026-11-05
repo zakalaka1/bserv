@@ -83,6 +83,56 @@ abstract final class BookingSchedule {
 }
 
 // ============================================================================
+// BOOKING LIMITS - cap how many appointments a customer may hold, so a single
+// account cannot abuse the booking flow (for example by reserving every slot
+// or re-booking over and over). Checked when a booking is submitted.
+// ============================================================================
+
+/// Hard caps on how many appointments a customer may hold.
+///
+/// A booking is refused when either cap has already been reached, so lower a
+/// value to tighten the rule or raise it to loosen it, then rebuild the app.
+abstract final class BookingLimits {
+  /// Maximum number of appointments a customer may have whose appointment date
+  /// falls in the current calendar year, counting appointments in any status
+  /// (scheduled, completed or cancelled).
+  static const int maxAppointmentsPerYear = 12;
+
+  /// Maximum number of appointments a customer may have at the same time in
+  /// the `scheduled` status.
+  static const int maxScheduledAppointments = 2;
+
+  /// The first cap reached by the given counts, or null when a booking is
+  /// still allowed.
+  ///
+  /// [scheduledCount] is the customer's appointments still `scheduled`;
+  /// [appointmentsThisYear] is every appointment dated this calendar year, in
+  /// any status. The scheduled cap is reported first because it is the more
+  /// immediate reason a new booking is blocked.
+  static BookingLimit? violatedBy({
+    required int scheduledCount,
+    required int appointmentsThisYear,
+  }) {
+    if (scheduledCount >= maxScheduledAppointments) {
+      return BookingLimit.scheduledAppointments;
+    }
+    if (appointmentsThisYear >= maxAppointmentsPerYear) {
+      return BookingLimit.appointmentsPerYear;
+    }
+    return null;
+  }
+}
+
+/// The kind of [BookingLimits] cap a booking has run into.
+enum BookingLimit {
+  /// The customer already holds the maximum number of scheduled appointments.
+  scheduledAppointments,
+
+  /// The customer already has the maximum number of appointments this year.
+  appointmentsPerYear,
+}
+
+// ============================================================================
 // SERVICES OFFERED - edit the service types shown on the landing page here.
 // ============================================================================
 

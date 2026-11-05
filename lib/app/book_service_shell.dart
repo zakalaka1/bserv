@@ -463,6 +463,7 @@ class _BookServiceShellState extends State<BookServiceShell> {
                   isAuthenticated: widget.isAuthenticated,
                   onLoginRequested: () => _showLogin(returnIndex: 1),
                   appointmentRepository: widget.appointmentRepository,
+                  blockedPhoneRepository: widget.blockedPhoneRepository,
                   onStepChanged: (step) => setState(() => _bookingStep = step),
                   onBooked: _onBookingComplete,
                 ),
@@ -635,6 +636,7 @@ class BookTabScreen extends StatefulWidget {
     required this.isAuthenticated,
     required this.onLoginRequested,
     required this.appointmentRepository,
+    required this.blockedPhoneRepository,
     required this.onStepChanged,
     required this.onBooked,
   });
@@ -642,6 +644,7 @@ class BookTabScreen extends StatefulWidget {
   final bool isAuthenticated;
   final VoidCallback onLoginRequested;
   final AppointmentRepository appointmentRepository;
+  final BlockedPhoneRepository blockedPhoneRepository;
   final ValueChanged<BookTabStep> onStepChanged;
   final VoidCallback onBooked;
 
@@ -697,6 +700,9 @@ class BookTabScreenState extends State<BookTabScreen> {
         appointmentDate: _appointmentDate!,
         timeSlot: _appointmentTimeSlot!,
         onBook: (draft) async {
+          if (await widget.blockedPhoneRepository.isPhoneBlocked(draft.phone)) {
+            throw const BlockedPhoneException();
+          }
           await widget.appointmentRepository.createAppointment(draft);
           _book();
         },

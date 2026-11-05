@@ -176,13 +176,15 @@ layout and the conventions the specs follow.
 
 Submitting Book creates an `appointments` document only after the optional
 photo upload succeeds. The document uses camelCase fields: `appointmentDate`,
-`timeSlot`, `customerName`, `phone`, `streetAddress`, `city`, `postalCode`,
-`issueDescription`, `serviceType`, `userId`, optional `userEmail`, `createdAt`,
-`status`, and optional `photoPath`. `serviceType` stores what the customer
-booked (`maintain heat` for Heating system maintenance, from `ServiceCatalog`),
-while the service area is intentionally not saved. `phone` is saved as
-`999-999-9999` and `postalCode` as `A9A 9A9`, whichever of the accepted input
-forms the customer typed. New records have status `scheduled`; the allowed
+`timeSlot`, `customerName`, `phone`, `phoneDigits`, `streetAddress`, `city`,
+`postalCode`, `issueDescription`, `serviceType`, `userId`, optional
+`userEmail`, `createdAt`, `status`, and optional `photoPath`. `serviceType`
+stores what the customer booked (`maintain heat` for Heating system
+maintenance, from `ServiceCatalog`), while the service area is intentionally not
+saved. `phone` is saved as `999-999-9999` and `postalCode` as `A9A 9A9`,
+whichever of the accepted input forms the customer typed; `phoneDigits` repeats
+`phone` as its ten digits so a booking can be matched against the
+blocked-phone list. New records have status `scheduled`; the allowed
 lifecycle values are `scheduled`, `cancelled`, and `completed`. Uploaded images
 are stored privately in Firebase Storage and the Firestore document records
 their Storage path, not a public download URL.
@@ -283,22 +285,30 @@ phone can call back without retyping the number. Platforms with no dialer
 explaining what happened. The Android manifest declares the tel `ACTION_VIEW`
 and `ACTION_DIAL` queries, so the link resolves on Android 11 and later.
 
-Beside the number, **Block** flags it in the admin-only `blockedPhones`
-collection; once a number is on the list it renders as a red pill with an
-**Unblock** action instead of the link. Each document is keyed by the number's
-digits (`blockedPhones/4165550182`), so the same customer is recognised however
-the number was punctuated when it was booked, and the fields are `phone` (the
+Beside the number, **Block** flags it in the `blockedPhones` collection; once a
+number is on the list it renders as a red pill with an **Unblock** action
+instead of the link. Each document is keyed by the number's digits
+(`blockedPhones/4165550182`), so the same customer is recognised however the
+number was punctuated when it was booked, and the fields are `phone` (the
 stored `999-999-9999` display form), `blockedAt` (a server timestamp), and
 `blockedBy` (the admin's uid). The list streams into every slot card, so a block
 made on one booking shows on every booking from that number. Only a saved
 ten-digit number offers the control; legacy values that are not ten digits stay
 readable but cannot be blocked.
 
-The rules let only an `admin: true` account get, list, create, or delete a
-block, and nothing can update one, so a number is either blocked or not.
-Blocking is a record for the admin: it does not yet stop a customer from booking
-again with that number. Deploy the rules with
-`firebase deploy --only firestore:rules --project bserv-512916`.
+The rules let an `admin: true` account list, create, or delete a block, and
+nothing can update one, so a number is either blocked or not. Any signed-in user
+may get a single `blockedPhones/{digits}` document, which is how the booking
+form checks one number; enumerating the list still needs an admin.
+
+A blocked number cannot book. `BookServiceShell` checks the phone entered on the
+booking form before it calls `createAppointment`, and refuses with a generic
+message - "We are unable to book an appointment at this time. Please try again
+later." - that does not reveal the block. Firestore Rules repeat the check on
+the `appointments` create path: the rule rejects a booking whose `phoneDigits`
+has a `blockedPhones` document, so a client that skips the in-app check still
+cannot book, and `exists()` reads the block list without exposing it. Deploy the
+rules with `firebase deploy --only firestore:rules --project bserv-512916`.
 
 ### Handedness and Theme
 

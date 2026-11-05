@@ -191,15 +191,26 @@ class _ReviewBookingDetailsScreenState
                 if (DateUtils.isSameDay(entry.date, widget.date))
                   entry.timeSlot,
             };
-            final appointmentsBySlot = {
-              for (final appointment
-                  in appointmentsSnapshot.data ?? const <AppointmentRecord>[])
-                if (DateUtils.isSameDay(
-                  appointment.appointmentDate,
-                  widget.date,
-                ))
-                  appointment.timeSlot: appointment,
-            };
+            // A cancelled appointment leaves its slot free to be re-booked, so
+            // one date and time slot can hold several records: the superseded
+            // cancellation plus its replacement. The newest record is the one
+            // that currently owns the slot, so it is the one shown here.
+            final appointments = [
+              ...appointmentsSnapshot.data ?? const <AppointmentRecord>[],
+            ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+            final appointmentsBySlot = <String, AppointmentRecord>{};
+            for (final appointment in appointments) {
+              if (!DateUtils.isSameDay(
+                appointment.appointmentDate,
+                widget.date,
+              )) {
+                continue;
+              }
+              appointmentsBySlot.putIfAbsent(
+                appointment.timeSlot,
+                () => appointment,
+              );
+            }
             final isLoading =
                 appointmentsSnapshot.connectionState ==
                     ConnectionState.waiting &&

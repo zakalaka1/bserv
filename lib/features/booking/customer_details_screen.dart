@@ -99,6 +99,23 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
           photo: _photo,
         ),
       );
+    } on BlockedPhoneException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(localizations.bookingBlockedPhone)),
+        );
+      }
+    } on BookingLimitExceededException catch (error) {
+      if (mounted) {
+        final message = switch (error.limit) {
+          BookingLimit.scheduledAppointments =>
+            localizations.bookingLimitScheduledReached(error.allowed),
+          BookingLimit.appointmentsPerYear =>
+            localizations.bookingLimitPerYearReached(error.allowed),
+        };
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
+      }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

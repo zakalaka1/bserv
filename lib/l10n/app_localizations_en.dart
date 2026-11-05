@@ -13,7 +13,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'Book Service';
 
   @override
-  String get announcements => 'Notes & Pricing';
+  String get announcements => 'Notices';
 
   @override
   String get notes => 'Notes';
@@ -186,7 +186,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not update the appointment status. Try again.';
 
   @override
-  String get cancelAppointment => 'Cancel appointment';
+  String get cancelAppointment => 'Cancel';
 
   @override
   String get cancelAppointmentPrompt => 'Are you sure?';
@@ -383,6 +383,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get bookingSaveFailed =>
       'Could not save your appointment. Please try again.';
+
+  @override
+  String get bookingBlockedPhone =>
+      'We are unable to book an appointment at this time. Please try again later.';
+
+  @override
+  String bookingLimitScheduledReached(int count) {
+    return 'You can only hold $count scheduled appointments at a time. Cancel or complete one to book again.';
+  }
+
+  @override
+  String bookingLimitPerYearReached(int count) {
+    return 'You have reached this year\'s limit of $count appointments.';
+  }
 
   @override
   String get savingBooking => 'Saving appointment…';

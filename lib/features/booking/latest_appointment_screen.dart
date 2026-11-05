@@ -271,11 +271,14 @@ class _LatestAppointmentScreenState extends State<LatestAppointmentScreen> {
 
   Widget _cancelButton(
     AppLocalizations localizations,
-    AppointmentRecord appointment,
-  ) {
+    AppointmentRecord appointment, {
+    required bool canCancel,
+  }) {
     return OutlinedButton.icon(
       key: const ValueKey('cancel-appointment'),
-      onPressed: _isCancelling ? null : () => _confirmCancel(appointment),
+      onPressed: (_isCancelling || !canCancel)
+          ? null
+          : () => _confirmCancel(appointment),
       icon: _isCancelling
           ? const SizedBox(
               width: 18,
@@ -593,6 +596,12 @@ class _LatestAppointmentScreenState extends State<LatestAppointmentScreen> {
         final dateText = MaterialLocalizations.of(context)
             .formatMediumDate(appointment.appointmentDate);
         final colorScheme = Theme.of(context).colorScheme;
+        final canCancel =
+            appointment.status == 'scheduled' &&
+            BookingSchedule.isCancellableOn(
+              appointment.appointmentDate,
+              today: _today,
+            );
 
         return Center(
           child: ConstrainedBox(
@@ -609,9 +618,16 @@ class _LatestAppointmentScreenState extends State<LatestAppointmentScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: _statusPill(localizations, appointment.status),
+                      Row(
+                        children: [
+                          _statusPill(localizations, appointment.status),
+                          const Spacer(),
+                          _cancelButton(
+                            localizations,
+                            appointment,
+                            canCancel: canCancel,
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 8),
                       if (appointment.serviceType.trim().isNotEmpty)
@@ -674,18 +690,6 @@ class _LatestAppointmentScreenState extends State<LatestAppointmentScreen> {
                       ),
                       const Divider(height: 24),
                       _photoRow(context, localizations, appointment),
-                      if (appointment.status == 'scheduled' &&
-                          BookingSchedule.isCancellableOn(
-                            appointment.appointmentDate,
-                            today: _today,
-                          ))
-                        Padding(
-                          padding: const EdgeInsets.only(top: 16),
-                          child: Align(
-                            alignment: AlignmentDirectional.centerStart,
-                            child: _cancelButton(localizations, appointment),
-                          ),
-                        ),
                     ],
                   ),
                 ),

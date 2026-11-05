@@ -103,7 +103,7 @@ abstract class AppLocalizations {
   /// No description provided for @announcements.
   ///
   /// In en, this message translates to:
-  /// **'Notes & Pricing'**
+  /// **'Notices'**
   String get announcements;
 
   /// No description provided for @notes.
@@ -433,7 +433,7 @@ abstract class AppLocalizations {
   /// No description provided for @cancelAppointment.
   ///
   /// In en, this message translates to:
-  /// **'Cancel appointment'**
+  /// **'Cancel'**
   String get cancelAppointment;
 
   /// No description provided for @cancelAppointmentPrompt.
@@ -789,6 +789,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not save your appointment. Please try again.'**
   String get bookingSaveFailed;
+
+  /// No description provided for @bookingBlockedPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'We are unable to book an appointment at this time. Please try again later.'**
+  String get bookingBlockedPhone;
+
+  /// No description provided for @bookingLimitScheduledReached.
+  ///
+  /// In en, this message translates to:
+  /// **'You can only hold {count} scheduled appointments at a time. Cancel or complete one to book again.'**
+  String bookingLimitScheduledReached(int count);
+
+  /// No description provided for @bookingLimitPerYearReached.
+  ///
+  /// In en, this message translates to:
+  /// **'You have reached this year\'s limit of {count} appointments.'**
+  String bookingLimitPerYearReached(int count);
 
   /// No description provided for @savingBooking.
   ///

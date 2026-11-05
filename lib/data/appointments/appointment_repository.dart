@@ -5,6 +5,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../app/app_config.dart';
+import '../blocked_phones/blocked_phone_repository.dart';
+
 class AppointmentDraft {
   const AppointmentDraft({
     required this.appointmentDate,
@@ -59,6 +62,59 @@ String formatPostalCode(String input) {
     return '${characters.substring(0, 3)} ${characters.substring(3)}';
   }
   return input.trim().toUpperCase();
+}
+
+/// Thrown by `createAppointment` when the customer has reached one of the
+/// configured [BookingLimits].
+class BookingLimitExceededException implements Exception {
+  const BookingLimitExceededException(this.limit);
+
+  /// Which cap the customer has reached.
+  final BookingLimit limit;
+
+  /// The configured maximum for [limit], so the UI can explain the refusal.
+  int get allowed => switch (limit) {
+    BookingLimit.scheduledAppointments =>
+      BookingLimits.maxScheduledAppointments,
+    BookingLimit.appointmentsPerYear => BookingLimits.maxAppointmentsPerYear,
+  };
+
+  @override
+  String toString() =>
+      'BookingLimitExceededException(${limit.name}, allowed: $allowed)';
+}
+
+/// Thrown by the booking flow when the customer's phone number is on the
+/// admin-managed block list, so no appointment can be created for it.
+///
+/// The UI deliberately shows a generic message for this refusal: it must not
+/// reveal that the number is blocked.
+class BlockedPhoneException implements Exception {
+  const BlockedPhoneException();
+
+  @override
+  String toString() => 'BlockedPhoneException()';
+}
+
+/// Counts the appointments that count towards [BookingLimits]: how many are
+/// still `scheduled`, and how many are dated in [year] in any status.
+///
+/// Kept separate from Firestore so the counting rule can be unit tested.
+({int scheduledCount, int appointmentsThisYear}) countAppointmentsTowardsLimits(
+  Iterable<({String status, DateTime? appointmentDate})> appointments, {
+  required int year,
+}) {
+  var scheduledCount = 0;
+  var appointmentsThisYear = 0;
+  for (final appointment in appointments) {
+    if (appointment.status == 'scheduled') scheduledCount++;
+    final date = appointment.appointmentDate;
+    if (date != null && date.year == year) appointmentsThisYear++;
+  }
+  return (
+    scheduledCount: scheduledCount,
+    appointmentsThisYear: appointmentsThisYear,
+  );
 }
 
 class AppointmentRecord {
@@ -196,6 +252,8 @@ class FirebaseAppointmentRepository implements AppointmentRepository {
       throw StateError('An authenticated user is required to book.');
     }
 
+    await _ensureWithinBookingLimits(user);
+
     final appointment = _firestore.collection('appointments').doc();
     String? photoPath;
 
@@ -220,6 +278,7 @@ class FirebaseAppointmentRepository implements AppointmentRepository {
         'timeSlot': draft.timeSlot,
         'customerName': draft.customerName.trim(),
         'phone': formatPhoneNumber(draft.phone),
+        'phoneDigits': phoneDigits(draft.phone),
         'streetAddress': draft.streetAddress.trim(),
         'city': draft.city.trim(),
         'postalCode': formatPostalCode(draft.postalCode),
@@ -471,6 +530,34 @@ class FirebaseAppointmentRepository implements AppointmentRepository {
         } catch (_) {}
       }
       rethrow;
+    }
+  }
+
+  /// Refuses the booking when the customer has reached a [BookingLimits] cap.
+  ///
+  /// Counts only the customer's own appointments; a customer with no
+  /// appointments has nothing to count and is never blocked.
+  Future<void> _ensureWithinBookingLimits(User user) async {
+    final snapshot = await _firestore
+        .collection('appointments')
+        .where('userId', isEqualTo: user.uid)
+        .get();
+    final counts = countAppointmentsTowardsLimits(
+      snapshot.docs.map((document) {
+        final data = document.data();
+        return (
+          status: data['status'] as String? ?? '',
+          appointmentDate: (data['appointmentDate'] as Timestamp?)?.toDate(),
+        );
+      }),
+      year: DateTime.now().year,
+    );
+    final limit = BookingLimits.violatedBy(
+      scheduledCount: counts.scheduledCount,
+      appointmentsThisYear: counts.appointmentsThisYear,
+    );
+    if (limit != null) {
+      throw BookingLimitExceededException(limit);
     }
   }
 

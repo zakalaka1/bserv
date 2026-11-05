@@ -72,7 +72,11 @@ service cloud.firestore {
     // document id is the number's digits, so a number stays blocked however it
     // happens to be punctuated on a booking.
     match /blockedPhones/{digits} {
-      allow get, list: if isAdmin();
+      // Any signed-in user may check whether one number is blocked, so the
+      // booking form can refuse it with a friendly message. Only an admin may
+      // enumerate the list or add and remove entries.
+      allow get: if signedIn();
+      allow list: if isAdmin();
 
       allow create: if isAdmin()
         && digits.matches('[0-9]{10}')
@@ -100,20 +104,22 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.keys().hasAll([
           'appointmentDate', 'timeSlot', 'customerName', 'phone',
-          'streetAddress', 'city', 'postalCode', 'issueDescription',
-          'userId', 'createdAt', 'status', 'serviceType'
+          'phoneDigits', 'streetAddress', 'city', 'postalCode',
+          'issueDescription', 'userId', 'createdAt', 'status', 'serviceType'
         ])
         && request.resource.data.keys().hasOnly([
           'appointmentDate', 'timeSlot', 'customerName', 'phone',
-          'streetAddress', 'city', 'postalCode', 'issueDescription',
-          'userId', 'userEmail', 'createdAt', 'status', 'photoPath',
-          'serviceType'
+          'phoneDigits', 'streetAddress', 'city', 'postalCode',
+          'issueDescription', 'userId', 'userEmail', 'createdAt', 'status',
+          'photoPath', 'serviceType'
         ])
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.appointmentDate is timestamp
         && request.resource.data.timeSlot is string
         && request.resource.data.customerName is string
         && request.resource.data.phone is string
+        && request.resource.data.phoneDigits is string
+        && request.resource.data.phoneDigits.matches('^[0-9]{10}$')
         && request.resource.data.streetAddress is string
         && request.resource.data.city is string
         && request.resource.data.postalCode is string
@@ -122,6 +128,10 @@ service cloud.firestore {
         && request.resource.data.serviceType.size() <= 40
         && request.resource.data.createdAt == request.time
         && request.resource.data.status == 'scheduled'
+        // A blocked number must not be able to book, even if the client skips
+        // the in-app check. `exists()` is a privileged read, so the block list
+        // itself stays hidden from customers.
+        && !exists(/databases/$(database)/documents/blockedPhones/$(request.resource.data.phoneDigits))
         && (!('userEmail' in request.resource.data)
           || request.resource.data.userEmail is string)
         && (!('photoPath' in request.resource.data)

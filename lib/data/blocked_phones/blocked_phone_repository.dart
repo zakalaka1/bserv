@@ -25,6 +25,13 @@ abstract interface class BlockedPhoneRepository {
 
   /// Lifts the block on [phone] (admin only).
   Future<void> unblockPhone(String phone);
+
+  /// Whether [phone] is currently on the block list.
+  ///
+  /// The booking form calls this before writing an appointment so a blocked
+  /// number is refused with a friendly message. Any signed-in user may check a
+  /// single number; the full list stays admin-only.
+  Future<bool> isPhoneBlocked(String phone);
 }
 
 class FirebaseBlockedPhoneRepository implements BlockedPhoneRepository {
@@ -67,6 +74,16 @@ class FirebaseBlockedPhoneRepository implements BlockedPhoneRepository {
     if (digits.isEmpty) return;
 
     await _firestore.doc('$_collection/$digits').delete();
+  }
+
+  @override
+  Future<bool> isPhoneBlocked(String phone) async {
+    final digits = phoneDigits(phone);
+    // Only a 10-digit number can have a document in the block list.
+    if (digits.length != 10) return false;
+
+    final snapshot = await _firestore.doc('$_collection/$digits').get();
+    return snapshot.exists;
   }
 
   User _requireSignedIn() {

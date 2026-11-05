@@ -87,6 +87,7 @@ function appointmentData(uid = ALICE, overrides = {}) {
     timeSlot: SLOT,
     customerName: 'Ada Lovelace',
     phone: '555-010-9999',
+    phoneDigits: '5550109999',
     streetAddress: '1 Analytical Way',
     city: 'Toronto',
     postalCode: 'M5V 2T6',
@@ -389,6 +390,26 @@ describe('appointments', () => {
     it('refuses a service type longer than 40 characters', async () => {
       await assertFails(
         bookSlot(userDb(), ALICE, { appointment: { serviceType: 's'.repeat(41) } }),
+      );
+    });
+
+    it('refuses a booking for a blocked phone number', async () => {
+      await seedDocuments({
+        'blockedPhones/5550109999': {
+          phone: '555-010-9999',
+          blockedAt: Timestamp.now(),
+          blockedBy: ADMIN_UID,
+        },
+      });
+
+      await assertFails(bookSlot(userDb(), ALICE));
+    });
+
+    it('refuses a booking whose phone digits are malformed', async () => {
+      await assertFails(
+        bookSlot(userDb(), ALICE, {
+          appointment: { phoneDigits: '555010999' },
+        }),
       );
     });
 
@@ -877,7 +898,7 @@ describe('blockedPhones', () => {
     await assertSucceeds(deleteDoc(doc(db, path)));
   });
 
-  it('keeps the block list hidden from customers and visitors', async () => {
+  it('lets a customer check one number but keeps the list admin-only', async () => {
     await seedDocuments({
       [path]: {
         phone: '416-555-0100',
@@ -886,7 +907,9 @@ describe('blockedPhones', () => {
       },
     });
 
-    await assertFails(getDoc(doc(userDb(), path)));
+    // The booking form checks a single number before it writes an appointment.
+    await assertSucceeds(getDoc(doc(userDb(), path)));
+    // Enumerating the list, or changing it, still needs an admin.
     await assertFails(getDocs(collection(userDb(), 'blockedPhones')));
     await assertFails(setDoc(doc(userDb(), path), blockedPhoneData()));
     await assertFails(deleteDoc(doc(userDb(), path)));
