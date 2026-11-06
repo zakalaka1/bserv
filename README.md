@@ -310,6 +310,38 @@ has a `blockedPhones` document, so a client that skips the in-app check still
 cannot book, and `exists()` reads the block list without exposing it. Deploy the
 rules with `firebase deploy --only firestore:rules --project bserv-512916`.
 
+### Review and Availability
+
+Review details offers three ways to close out a booking, and each one leaves a
+different mark on the time slot:
+
+- **Complete** records that the visit happened. The slot stays held, so the same
+  time is never offered twice.
+- **Cancel** records that the visit will not happen and releases the slot, so
+  another customer can book the time. The cancelled record stays visible: the
+  Review overview keeps listing it with a Details button, and choosing Scheduled
+  again takes the slot back.
+- **Block off** (the calendar-with-a-slash icon beside the status control)
+  records the cancellation but keeps the slot held for the business: nobody can
+  book it, and the Block off screen shows it as already checked. It is offered
+  only while the booking is still `scheduled`.
+
+The status control is icon-only - check for Complete, clock for Scheduled, cross
+for Cancel - so the three segments and the Block off button fit on one phone row;
+the labels remain as tooltips. A slot that is already blocked off hides the
+status control entirely, because the hold, not the record, decides what the time
+offers, and the admin clears it from the Block off screen.
+
+Availability is one `bookedSlots` document per date and time slot
+(`slot-YYYYMMDD-<time>`), written in the same batch as the booking it guards, so
+a second booking of the same time fails instead of overwriting the first. Every
+status change keeps that document in step: cancelling deletes it, reviving a
+cancellation recreates it (as a create, so a slot somebody booked meanwhile is
+not overwritten), and completing or blocking off leaves it alone. Firestore
+Rules let a customer create the guard for their own appointment and an admin
+create it for any appointment - which is what reviving a cancellation needs -
+while an existing guard can only be deleted, never edited.
+
 ### Handedness and Theme
 
 The app bar carries a handedness toggle and a light/dark theme toggle. The

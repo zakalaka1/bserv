@@ -734,6 +734,124 @@ describe('appointments', () => {
       await assertSucceeds(batch.commit());
     });
   });
+
+  // The admin's three status actions keep the `bookedSlots` index in step: a
+  // cancellation releases the time, completing the visit and blocking it off
+  // keep it held, and reviving a cancellation takes it again.
+  describe('slot lifecycle', () => {
+    /** A booking exactly as `createAppointment` leaves it. */
+    async function seedBookedAppointment({
+      appointmentId = 'alice-appointment',
+      uid = ALICE,
+      appointment = {},
+    } = {}) {
+      await seedDocuments({
+        [`appointments/${appointmentId}`]: appointmentData(uid, appointment),
+        [SLOT_PATH]: {
+          appointmentDate: BOOKING_DATE,
+          timeSlot: SLOT,
+          appointmentId,
+        },
+      });
+    }
+
+    it('lets an admin cancel a booking and release its slot', async () => {
+      await seedBookedAppointment();
+
+      const db = adminDb();
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'appointments/alice-appointment'), {
+        status: 'cancelled',
+      });
+      batch.delete(doc(db, SLOT_PATH));
+      await assertSucceeds(batch.commit());
+    });
+
+    it('lets an admin block off a booked slot without releasing it', async () => {
+      await seedBookedAppointment();
+
+      const db = adminDb();
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'appointments/alice-appointment'), {
+        status: 'cancelled',
+      });
+      batch.set(doc(db, `appointments/${SLOT_ID}`), blockedOffData(ADMIN_UID));
+      await assertSucceeds(batch.commit());
+    });
+
+    it('refuses holding a booked slot from a customer', async () => {
+      await seedBookedAppointment();
+
+      const db = userDb();
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'appointments/alice-appointment'), {
+        status: 'cancelled',
+      });
+      batch.set(doc(db, `appointments/${SLOT_ID}`), blockedOffData(ALICE));
+      await assertFails(batch.commit());
+    });
+
+    it('lets an admin revive a cancellation and take the slot again', async () => {
+      await seedDocuments({
+        'appointments/alice-appointment': appointmentData(ALICE, {
+          status: 'cancelled',
+        }),
+      });
+
+      const db = adminDb();
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'appointments/alice-appointment'), {
+        status: 'scheduled',
+      });
+      batch.set(doc(db, SLOT_PATH), {
+        appointmentDate: BOOKING_DATE,
+        timeSlot: SLOT,
+        appointmentId: 'alice-appointment',
+      });
+      await assertSucceeds(batch.commit());
+    });
+
+    it('refuses reviving a cancellation onto a slot somebody else took', async () => {
+      await seedDocuments({
+        'appointments/alice-appointment': appointmentData(ALICE, {
+          status: 'cancelled',
+        }),
+      });
+      // Bob booked the same time while the slot was free.
+      await assertSucceeds(
+        bookSlot(userDb(BOB), BOB, { appointmentId: 'bob-appointment' }),
+      );
+
+      const db = adminDb();
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'appointments/alice-appointment'), {
+        status: 'scheduled',
+      });
+      batch.set(doc(db, SLOT_PATH), {
+        appointmentDate: BOOKING_DATE,
+        timeSlot: SLOT,
+        appointmentId: 'alice-appointment',
+      });
+      await assertFails(batch.commit());
+    });
+
+    it("refuses a customer taking a slot for somebody else's record", async () => {
+      await seedDocuments({
+        'appointments/alice-appointment': appointmentData(ALICE, {
+          status: 'cancelled',
+        }),
+      });
+
+      const db = userDb(BOB);
+      const batch = writeBatch(db);
+      batch.set(doc(db, SLOT_PATH), {
+        appointmentDate: BOOKING_DATE,
+        timeSlot: SLOT,
+        appointmentId: 'alice-appointment',
+      });
+      await assertFails(batch.commit());
+    });
+  });
 });
 
 describe('bookedSlots', () => {

@@ -420,7 +420,7 @@ class _BookServiceShellState extends State<BookServiceShell> {
           : _showReviewScreen
           ? ReviewBookingsScreen(
               blockedOffTimes: _blockedOffTimes,
-              bookedSlots: _bookedSlots,
+              appointmentRepository: widget.appointmentRepository,
               initialDate: _reviewDate,
               isLeftHanded: widget.isLeftHanded,
               onOpenDetails: (date, _) => setState(() {

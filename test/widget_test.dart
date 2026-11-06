@@ -103,6 +103,7 @@ class _TestAppointmentRepository implements AppointmentRepository {
   final bookedSlots = <BookedSlot>[];
   final List<AppointmentRecord> _appointments;
   final statusUpdates = <({String appointmentId, String status})>[];
+  final blockedOffAppointments = <String>[];
   final noteUpdates = <({String appointmentId, String note})>[];
   final cancelledAppointments = <String>[];
   final photoUrlRequests = <String>[];
@@ -161,10 +162,27 @@ class _TestAppointmentRepository implements AppointmentRepository {
 
   @override
   Future<void> updateAppointmentStatus(
-    String appointmentId,
+    AppointmentRecord appointment,
     String status,
   ) async {
-    statusUpdates.add((appointmentId: appointmentId, status: status));
+    statusUpdates.add((appointmentId: appointment.id, status: status));
+    // Mirror what the Firestore batch does to the availability index so a test
+    // can assert the slot the status change gave back or took again.
+    final day = DateUtils.dateOnly(appointment.appointmentDate);
+    if (status == 'cancelled') {
+      bookedSlots.removeWhere(
+        (slot) =>
+            DateUtils.isSameDay(slot.date, day) &&
+            slot.timeSlot == appointment.timeSlot,
+      );
+    } else if (appointment.status == 'cancelled') {
+      bookedSlots.add(BookedSlot(date: day, timeSlot: appointment.timeSlot));
+    }
+  }
+
+  @override
+  Future<void> blockOffAppointment(AppointmentRecord appointment) async {
+    blockedOffAppointments.add(appointment.id);
   }
 
   @override
@@ -2307,6 +2325,21 @@ void main() {
         blockedOffTimes: [
           BlockedOffTime(date: selectedWeekday, timeSlot: '1 pm - 3 pm'),
         ],
+        appointments: [
+          AppointmentRecord(
+            id: 'apt-midday',
+            appointmentDate: selectedWeekday,
+            timeSlot: '11 am - 1 pm',
+            customerName: 'Ada Lovelace',
+            phone: '416-555-0100',
+            streetAddress: '12 King St',
+            city: 'Toronto',
+            postalCode: 'M5H 1A1',
+            issueDescription: 'Leaking tap',
+            status: 'scheduled',
+            createdAt: DateTime(2026, 1, 1),
+          ),
+        ],
       );
       appointmentRepository.bookedSlots.addAll([
         BookedSlot(date: selectedWeekday, timeSlot: '1 pm - 3 pm'),
@@ -2422,7 +2455,23 @@ void main() {
       selectedWeekday = selectedWeekday.add(const Duration(days: 1));
     }
 
-    final appointmentRepository = _TestAppointmentRepository();
+    final appointmentRepository = _TestAppointmentRepository(
+      appointments: [
+        AppointmentRecord(
+          id: 'apt-morning',
+          appointmentDate: selectedWeekday,
+          timeSlot: '9 am - 11 am',
+          customerName: 'Ada Lovelace',
+          phone: '416-555-0100',
+          streetAddress: '12 King St',
+          city: 'Toronto',
+          postalCode: 'M5H 1A1',
+          issueDescription: 'Leaking tap',
+          status: 'scheduled',
+          createdAt: DateTime(2026, 1, 1),
+        ),
+      ],
+    );
     appointmentRepository.bookedSlots.add(
       BookedSlot(date: selectedWeekday, timeSlot: '9 am - 11 am'),
     );
@@ -2752,20 +2801,29 @@ void main() {
       expect(
         find.descendant(
           of: morningStatusControl,
-          matching: find.text('Schedule'),
+          matching: find.byTooltip('Schedule'),
         ),
         findsOneWidget,
       );
 
-      await tester.ensureVisible(find.text('Complete'));
+      final completeSegment = find.descendant(
+        of: morningStatusControl,
+        matching: find.byIcon(Icons.task_alt),
+      );
+      await tester.ensureVisible(completeSegment);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Complete'));
+      await tester.tap(completeSegment);
       await tester.pumpAndSettle();
       expect(appointmentRepository.statusUpdates, [
         (appointmentId: 'apt-morning', status: 'completed'),
       ]);
 
-      await tester.tap(find.text('Cancel'));
+      await tester.tap(
+        find.descendant(
+          of: morningStatusControl,
+          matching: find.byIcon(Icons.cancel_outlined),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(appointmentRepository.statusUpdates.last, (
         appointmentId: 'apt-morning',
@@ -2939,12 +2997,287 @@ void main() {
     await tester.ensureVisible(statusControl);
     await tester.pumpAndSettle();
     await tester.tap(
-      find.descendant(of: statusControl, matching: find.text('Schedule')),
+      find.descendant(of: statusControl, matching: find.byIcon(Icons.schedule)),
     );
     await tester.pumpAndSettle();
     expect(appointmentRepository.statusUpdates, [
       (appointmentId: 'apt-completed', status: 'scheduled'),
     ]);
+  });
+
+  testWidgets('Cancelling a booking frees the slot but keeps the record', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    var workday = DateUtils.dateOnly(DateTime.now());
+    while (!BookingSchedule.workingWeekdays.contains(workday.weekday)) {
+      workday = DateUtils.addDaysToDate(workday, 1);
+    }
+
+    final appointmentRepository = _TestAppointmentRepository(
+      appointments: [
+        AppointmentRecord(
+          id: 'apt-release',
+          appointmentDate: workday,
+          timeSlot: '9 am - 11 am',
+          customerName: 'Ada Lovelace',
+          phone: '416-555-0100',
+          streetAddress: '12 King St',
+          city: 'Toronto',
+          postalCode: 'M5H 1A1',
+          issueDescription: 'Leaking tap',
+          status: 'scheduled',
+          createdAt: DateTime(2026, 1, 1),
+        ),
+      ],
+    );
+    appointmentRepository.bookedSlots.add(
+      BookedSlot(date: workday, timeSlot: '9 am - 11 am'),
+    );
+
+    await _pumpApp(
+      tester,
+      startAsAdmin: true,
+      appointmentRepository: appointmentRepository,
+    );
+    await _openMorningReviewDetails(tester);
+
+    final statusControl = find.byKey(const ValueKey('review-status-morning'));
+    await tester.ensureVisible(statusControl);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: statusControl,
+        matching: find.byIcon(Icons.cancel_outlined),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Cancelling hands the time back so another customer can book it...
+    expect(appointmentRepository.statusUpdates, [
+      (appointmentId: 'apt-release', status: 'cancelled'),
+    ]);
+    expect(appointmentRepository.bookedSlots, isEmpty);
+
+    // ...while the record itself stays reachable from the overview.
+    await tester.tap(find.byKey(const ValueKey('review-details-back')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('review-details-morning')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Reviving a cancellation takes the slot again', (tester) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    var workday = DateUtils.dateOnly(DateTime.now());
+    while (!BookingSchedule.workingWeekdays.contains(workday.weekday)) {
+      workday = DateUtils.addDaysToDate(workday, 1);
+    }
+
+    final appointmentRepository = _TestAppointmentRepository(
+      appointments: [
+        AppointmentRecord(
+          id: 'apt-revive',
+          appointmentDate: workday,
+          timeSlot: '9 am - 11 am',
+          customerName: 'Ada Lovelace',
+          phone: '416-555-0100',
+          streetAddress: '12 King St',
+          city: 'Toronto',
+          postalCode: 'M5H 1A1',
+          issueDescription: 'Leaking tap',
+          status: 'cancelled',
+          createdAt: DateTime(2026, 1, 1),
+        ),
+      ],
+    );
+    // The cancellation already freed the slot, so nothing holds it.
+
+    await _pumpApp(
+      tester,
+      startAsAdmin: true,
+      appointmentRepository: appointmentRepository,
+    );
+    await _openMorningReviewDetails(tester);
+
+    final statusControl = find.byKey(const ValueKey('review-status-morning'));
+    expect(statusControl, findsOneWidget);
+    expect(appointmentRepository.bookedSlots, isEmpty);
+
+    await tester.ensureVisible(statusControl);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(of: statusControl, matching: find.byIcon(Icons.schedule)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(appointmentRepository.statusUpdates, [
+      (appointmentId: 'apt-revive', status: 'scheduled'),
+    ]);
+    expect(appointmentRepository.bookedSlots, hasLength(1));
+    expect(appointmentRepository.bookedSlots.single.timeSlot, '9 am - 11 am');
+  });
+
+  testWidgets('Block off keeps the slot while cancelling the record', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    var workday = DateUtils.dateOnly(DateTime.now());
+    while (!BookingSchedule.workingWeekdays.contains(workday.weekday)) {
+      workday = DateUtils.addDaysToDate(workday, 1);
+    }
+
+    final appointmentRepository = _TestAppointmentRepository(
+      appointments: [
+        AppointmentRecord(
+          id: 'apt-hold',
+          appointmentDate: workday,
+          timeSlot: '9 am - 11 am',
+          customerName: 'Ada Lovelace',
+          phone: '416-555-0100',
+          streetAddress: '12 King St',
+          city: 'Toronto',
+          postalCode: 'M5H 1A1',
+          issueDescription: 'Leaking tap',
+          status: 'scheduled',
+          createdAt: DateTime(2026, 1, 1),
+        ),
+      ],
+    );
+    appointmentRepository.bookedSlots.add(
+      BookedSlot(date: workday, timeSlot: '9 am - 11 am'),
+    );
+
+    await _pumpApp(
+      tester,
+      startAsAdmin: true,
+      appointmentRepository: appointmentRepository,
+    );
+    await _openMorningReviewDetails(tester);
+
+    // The icon-only control keeps the Block-off label as its tooltip.
+    expect(find.byTooltip('Block-off'), findsOneWidget);
+    final blockOff = find.byKey(const ValueKey('review-blockoff-morning'));
+    await tester.ensureVisible(blockOff);
+    await tester.pumpAndSettle();
+    await tester.tap(blockOff);
+    await tester.pumpAndSettle();
+
+    expect(appointmentRepository.blockedOffAppointments, ['apt-hold']);
+    // Holding the slot is not a status edit, and the slot stays taken.
+    expect(appointmentRepository.statusUpdates, isEmpty);
+    expect(appointmentRepository.bookedSlots, hasLength(1));
+  });
+
+  testWidgets('Block off is offered only while the booking is scheduled', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    var workday = DateUtils.dateOnly(DateTime.now());
+    while (!BookingSchedule.workingWeekdays.contains(workday.weekday)) {
+      workday = DateUtils.addDaysToDate(workday, 1);
+    }
+
+    final appointmentRepository = _TestAppointmentRepository(
+      appointments: [
+        AppointmentRecord(
+          id: 'apt-done',
+          appointmentDate: workday,
+          timeSlot: '9 am - 11 am',
+          customerName: 'Ada Lovelace',
+          phone: '416-555-0100',
+          streetAddress: '12 King St',
+          city: 'Toronto',
+          postalCode: 'M5H 1A1',
+          issueDescription: 'Leaking tap',
+          status: 'completed',
+          createdAt: DateTime(2026, 1, 1),
+        ),
+      ],
+    );
+    appointmentRepository.bookedSlots.add(
+      BookedSlot(date: workday, timeSlot: '9 am - 11 am'),
+    );
+
+    await _pumpApp(
+      tester,
+      startAsAdmin: true,
+      appointmentRepository: appointmentRepository,
+    );
+    await _openMorningReviewDetails(tester);
+
+    expect(find.byKey(const ValueKey('review-status-morning')), findsOneWidget);
+    expect(find.byKey(const ValueKey('review-blockoff-morning')), findsNothing);
+  });
+
+  testWidgets('A blocked-off slot hides the status control', (tester) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    var workday = DateUtils.dateOnly(DateTime.now());
+    while (!BookingSchedule.workingWeekdays.contains(workday.weekday)) {
+      workday = DateUtils.addDaysToDate(workday, 1);
+    }
+
+    // What the admin sees after holding a booked slot: the record is cancelled
+    // and the same time now carries a `blockedoff` placeholder.
+    final appointmentRepository = _TestAppointmentRepository(
+      blockedOffTimes: [
+        BlockedOffTime(date: workday, timeSlot: '9 am - 11 am'),
+      ],
+      appointments: [
+        AppointmentRecord(
+          id: 'apt-held',
+          appointmentDate: workday,
+          timeSlot: '9 am - 11 am',
+          customerName: 'Ada Lovelace',
+          phone: '416-555-0100',
+          streetAddress: '12 King St',
+          city: 'Toronto',
+          postalCode: 'M5H 1A1',
+          issueDescription: 'Leaking tap',
+          status: 'cancelled',
+          createdAt: DateTime(2026, 1, 1),
+        ),
+      ],
+    );
+    appointmentRepository.bookedSlots.add(
+      BookedSlot(date: workday, timeSlot: '9 am - 11 am'),
+    );
+
+    await _pumpApp(
+      tester,
+      startAsAdmin: true,
+      appointmentRepository: appointmentRepository,
+    );
+    await _openMorningReviewDetails(tester);
+
+    // The hold, not the record's status, decides what the slot offers: the
+    // status control would be a dead end until the slot is unblocked.
+    expect(find.text('Blocked off'), findsOneWidget);
+    expect(find.byKey(const ValueKey('review-status-morning')), findsNothing);
+    expect(find.byKey(const ValueKey('review-blockoff-morning')), findsNothing);
+    // The record's details are still readable.
+    expect(find.text('Ada Lovelace'), findsOneWidget);
   });
 
   testWidgets('Admin adds a comment to a booking from Review details', (

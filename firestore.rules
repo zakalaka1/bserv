@@ -201,7 +201,9 @@ service cloud.firestore {
 
       allow get, list: if signedIn();
 
-      // Must be written in the same batch as the appointment it refers to.
+      // Must be written in the same batch as the appointment it refers to. An
+      // admin may also take a slot for any appointment, which is how reviving a
+      // cancellation holds the time again.
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly([
           'appointmentDate', 'timeSlot', 'appointmentId'
@@ -216,7 +218,8 @@ service cloud.firestore {
         && linkedAppointment().appointmentDate == request.resource.data.appointmentDate
         && linkedAppointment().timeSlot == request.resource.data.timeSlot
         && (linkedAppointment().get('userId', '') == request.auth.uid
-          || linkedAppointment().get('createdBy', '') == request.auth.uid);
+          || linkedAppointment().get('createdBy', '') == request.auth.uid
+          || isAdmin());
 
       allow update: if false;
 

@@ -216,8 +216,24 @@ abstract interface class AppointmentRepository {
   /// A download URL for a stored appointment photo, or null if unavailable.
   Future<String?> appointmentPhotoUrl(String photoPath);
 
-  /// Marks [appointmentId] `completed` or `cancelled` (admin only).
-  Future<void> updateAppointmentStatus(String appointmentId, String status);
+  /// Marks [appointment] `completed` or `cancelled` (admin only), keeping the
+  /// slot's availability in step with the new status.
+  ///
+  /// A cancellation frees the slot so another customer can book it; completing
+  /// the visit keeps the slot held, and moving back to `scheduled` takes it
+  /// again.
+  Future<void> updateAppointmentStatus(
+    AppointmentRecord appointment,
+    String status,
+  );
+
+  /// Cancels [appointment] and leaves its slot held by a `blockedoff`
+  /// placeholder, so the time stays unbookable (admin only).
+  ///
+  /// This is the admin's "do not use this time" action. Unlike a plain
+  /// cancellation the slot is not offered to anyone else, and the Block off
+  /// screen shows it as already checked.
+  Future<void> blockOffAppointment(AppointmentRecord appointment);
 
   /// Stores the admin's free-text note on [appointmentId]; an empty [note]
   /// clears it.
@@ -436,7 +452,7 @@ class FirebaseAppointmentRepository implements AppointmentRepository {
 
   @override
   Future<void> updateAppointmentStatus(
-    String appointmentId,
+    AppointmentRecord appointment,
     String status,
   ) async {
     final user = _auth.currentUser;
@@ -444,9 +460,55 @@ class FirebaseAppointmentRepository implements AppointmentRepository {
       throw StateError('An authenticated admin user is required.');
     }
 
-    await _firestore.collection('appointments').doc(appointmentId).update({
+    final day = _dateOnly(appointment.appointmentDate);
+    final slot = _firestore
+        .collection('bookedSlots')
+        .doc(_slotId(day, appointment.timeSlot));
+    final batch = _firestore.batch();
+    batch.update(_firestore.collection('appointments').doc(appointment.id), {
       'status': status,
     });
+    if (status == 'cancelled') {
+      // Cancelling hands the time back, so another customer can book it.
+      batch.delete(slot);
+    } else if (appointment.status == 'cancelled') {
+      // Reviving a cancellation takes the time again. The write only succeeds
+      // as a create, so it fails rather than overwrite a slot that somebody
+      // else booked meanwhile.
+      batch.set(slot, {
+        'appointmentDate': Timestamp.fromDate(day),
+        'timeSlot': appointment.timeSlot,
+        'appointmentId': appointment.id,
+      });
+    }
+    await batch.commit();
+  }
+
+  @override
+  Future<void> blockOffAppointment(AppointmentRecord appointment) async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw StateError('An authenticated admin user is required.');
+    }
+
+    final day = _dateOnly(appointment.appointmentDate);
+    final slotId = _slotId(day, appointment.timeSlot);
+    final batch = _firestore.batch();
+    batch.update(_firestore.collection('appointments').doc(appointment.id), {
+      'status': 'cancelled',
+    });
+    // The placeholder keeps the slot unbookable and uses the same
+    // deterministic id as `updateBlockedOffTimes`, so the Block off screen
+    // shows this slot as already checked. The slot's own `bookedSlots` guard is
+    // left in place and keeps holding the time.
+    batch.set(_firestore.collection('appointments').doc(slotId), {
+      'appointmentDate': Timestamp.fromDate(day),
+      'timeSlot': appointment.timeSlot,
+      'status': 'blockedoff',
+      'createdBy': user.uid,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+    await batch.commit();
   }
 
   @override

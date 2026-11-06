@@ -133,9 +133,32 @@ class _ReviewBookingDetailsScreenState
     setState(() => _updatingAppointmentId = appointment.id);
     try {
       await widget.appointmentRepository.updateAppointmentStatus(
-        appointment.id,
+        appointment,
         status,
       );
+    } catch (_) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(localizations.statusUpdateFailed)),
+        );
+    } finally {
+      if (mounted) setState(() => _updatingAppointmentId = null);
+    }
+  }
+
+  /// Cancels [appointment] but leaves its time held, so the slot stays
+  /// unbookable. The Block off screen lists the same slot afterwards.
+  Future<void> _blockOff(
+    AppLocalizations localizations,
+    AppointmentRecord appointment,
+  ) async {
+    if (_updatingAppointmentId != null) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _updatingAppointmentId = appointment.id);
+    try {
+      await widget.appointmentRepository.blockOffAppointment(appointment);
     } catch (_) {
       messenger
         ..hideCurrentSnackBar()
@@ -381,8 +404,12 @@ class _ReviewBookingDetailsScreenState
                 appointment,
                 blockedDigits,
               ),
-              const SizedBox(height: 8),
-              _buildStatusControl(localizations, timeSlot, appointment),
+              // A blocked-off slot holds its time whatever the record says, so
+              // the status control would be a dead end until it is unblocked.
+              if (!isBlocked) ...[
+                const SizedBox(height: 8),
+                _buildStatusControl(localizations, timeSlot, appointment),
+              ],
               const SizedBox(height: 4),
               _AdminNoteEditor(
                 key: ValueKey('review-note-${timeSlot.name}'),
@@ -653,40 +680,60 @@ class _ReviewBookingDetailsScreenState
     const selectableStatuses = {'scheduled', 'completed', 'cancelled'};
     final isUpdating = _updatingAppointmentId == appointment.id;
 
+    // Icon-only segments fit a phone: the labels survive as tooltips and
+    // screen-reader text.
     return Align(
       alignment: AlignmentDirectional.centerStart,
-      child: SegmentedButton<String>(
-        key: ValueKey('review-status-${timeSlot.name}'),
-        segments: [
-          ButtonSegment(
-            value: 'completed',
-            icon: const Icon(Icons.task_alt),
-            label: Text(localizations.markCompleted),
+      child: Wrap(
+        spacing: 4,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          SegmentedButton<String>(
+            key: ValueKey('review-status-${timeSlot.name}'),
+            segments: [
+              ButtonSegment(
+                value: 'completed',
+                icon: const Icon(Icons.task_alt),
+                tooltip: localizations.markCompleted,
+              ),
+              // Lets the admin undo an accidental Complete/Cancel.
+              ButtonSegment(
+                value: 'scheduled',
+                icon: const Icon(Icons.schedule),
+                tooltip: localizations.markScheduled,
+              ),
+              ButtonSegment(
+                value: 'cancelled',
+                icon: const Icon(Icons.cancel_outlined),
+                tooltip: localizations.markCancelled,
+              ),
+            ],
+            // Show the status the booking is currently in; statuses the app
+            // does not know about leave the control empty.
+            selected: selectableStatuses.contains(appointment.status)
+                ? {appointment.status}
+                : const <String>{},
+            // Tapping the current choice clears it instead of re-saving.
+            emptySelectionAllowed: true,
+            showSelectedIcon: false,
+            onSelectionChanged: isUpdating
+                ? null
+                : (selection) =>
+                      _updateStatus(localizations, appointment, selection),
           ),
-          // Lets the admin undo an accidental Complete/Cancel.
-          ButtonSegment(
-            value: 'scheduled',
-            icon: const Icon(Icons.schedule),
-            label: Text(localizations.markScheduled),
-          ),
-          ButtonSegment(
-            value: 'cancelled',
-            icon: const Icon(Icons.cancel_outlined),
-            label: Text(localizations.markCancelled),
-          ),
+          // Keeps the time for the business: the record is cancelled but the
+          // slot stays unbookable instead of returning to the calendar.
+          if (appointment.status == 'scheduled')
+            IconButton(
+              key: ValueKey('review-blockoff-${timeSlot.name}'),
+              tooltip: localizations.blockOff,
+              onPressed: isUpdating
+                  ? null
+                  : () => _blockOff(localizations, appointment),
+              icon: const Icon(Icons.event_busy_outlined),
+            ),
         ],
-        // Show the status the booking is currently in; statuses the app does
-        // not know about leave the control empty.
-        selected: selectableStatuses.contains(appointment.status)
-            ? {appointment.status}
-            : const <String>{},
-        // Tapping the current choice clears it instead of re-saving the status.
-        emptySelectionAllowed: true,
-        showSelectedIcon: false,
-        onSelectionChanged: isUpdating
-            ? null
-            : (selection) =>
-                  _updateStatus(localizations, appointment, selection),
       ),
     );
   }
