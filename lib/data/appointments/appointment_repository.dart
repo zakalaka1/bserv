@@ -117,6 +117,49 @@ class BlockedPhoneException implements Exception {
   );
 }
 
+/// Chooses the appointment to show on the customer's Next tab.
+///
+/// Prefers the soonest `scheduled` appointment dated on or after [today]. With
+/// nothing upcoming, it falls back to the most recently dated appointment in
+/// any status, so a customer with only past bookings still sees one.
+///
+/// [today] must be date-only; time components are ignored on both sides.
+AppointmentRecord? nextAppointmentFrom(
+  Iterable<AppointmentRecord> appointments, {
+  required DateTime today,
+}) {
+  DateTime dateOnly(DateTime value) =>
+      DateTime(value.year, value.month, value.day);
+
+  final records = appointments.toList();
+  if (records.isEmpty) return null;
+
+  final day = dateOnly(today);
+  final upcoming =
+      records
+          .where(
+            (appointment) =>
+                appointment.status == 'scheduled' &&
+                !dateOnly(appointment.appointmentDate).isBefore(day),
+          )
+          .toList()
+        ..sort((a, b) {
+          final byDate = dateOnly(a.appointmentDate)
+              .compareTo(dateOnly(b.appointmentDate));
+          if (byDate != 0) return byDate;
+          return a.createdAt.compareTo(b.createdAt);
+        });
+  if (upcoming.isNotEmpty) return upcoming.first;
+
+  records.sort((a, b) {
+    final byDate = dateOnly(b.appointmentDate)
+        .compareTo(dateOnly(a.appointmentDate));
+    if (byDate != 0) return byDate;
+    return b.createdAt.compareTo(a.createdAt);
+  });
+  return records.first;
+}
+
 class AppointmentRecord {
   const AppointmentRecord({
     required this.id,
@@ -179,10 +222,21 @@ class AppointmentRecord {
 
 /// One blocked-off time slot, stored as an appointment with status `blockedoff`.
 class BlockedOffTime {
-  const BlockedOffTime({required this.date, required this.timeSlot});
+  const BlockedOffTime({
+    required this.id,
+    required this.date,
+    required this.timeSlot,
+    this.adminNote = '',
+  });
+
+  /// The backing `blockedoff` document, which also keys the slot's admin note.
+  final String id;
 
   final DateTime date;
   final String timeSlot;
+
+  /// Admin-only free-text note about the hold; blank when none was saved.
+  final String adminNote;
 }
 
 /// A date and time slot that is no longer bookable (booked or blocked off).
@@ -196,7 +250,9 @@ class BookedSlot {
 abstract interface class AppointmentRepository {
   Future<void> createAppointment(AppointmentDraft draft);
 
-  Stream<AppointmentRecord?> watchLatestAppointment();
+  /// The customer's next upcoming appointment, or the most recently dated one
+  /// when nothing is scheduled today or later (see [nextAppointmentFrom]).
+  Stream<AppointmentRecord?> watchNextAppointment();
 
   /// Upcoming unavailable slots; safe for any signed-in user (no personal data).
   Stream<List<BookedSlot>> watchBookedSlots();
@@ -327,20 +383,19 @@ class FirebaseAppointmentRepository implements AppointmentRepository {
   }
 
   @override
-  Stream<AppointmentRecord?> watchLatestAppointment() {
+  Stream<AppointmentRecord?> watchNextAppointment() {
     final user = _auth.currentUser;
     if (user == null) return Stream.value(null);
 
     return _firestore
         .collection('appointments')
         .where('userId', isEqualTo: user.uid)
-        .orderBy('createdAt', descending: true)
-        .limit(1)
         .snapshots()
         .map(
-          (snapshot) => snapshot.docs.isEmpty
-              ? null
-              : AppointmentRecord.fromDocument(snapshot.docs.first),
+          (snapshot) => nextAppointmentFrom(
+            snapshot.docs.map(AppointmentRecord.fromDocument),
+            today: _dateOnly(DateTime.now()),
+          ),
         );
   }
 
@@ -376,10 +431,12 @@ class FirebaseAppointmentRepository implements AppointmentRepository {
           (snapshot) => [
             for (final document in snapshot.docs)
               BlockedOffTime(
+                id: document.id,
                 date: _dateOnly(
                   (document.data()['appointmentDate'] as Timestamp).toDate(),
                 ),
                 timeSlot: document.data()['timeSlot'] as String? ?? '',
+                adminNote: document.data()['adminNote'] as String? ?? '',
               ),
           ],
         );

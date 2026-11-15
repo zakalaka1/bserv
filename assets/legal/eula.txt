@@ -1,0 +1,118 @@
+END USER LICENSE AGREEMENT
+
+Effective date: November 14, 2026
+
+This End User License Agreement ("Agreement") is a legal agreement between
+you and GTA Gas ("we", "us", "our"), the operator of the "Book Service"
+application (the "App"). By installing, accessing, or using the App, you
+agree to be bound by this Agreement. If you do not agree, do not install
+or use the App.
+
+1. WHAT THE APP DOES
+The App is a scheduling tool provided as part of GTA Gas's electronic
+presence. It lets you review the services we offer, choose a service area,
+request an appointment at an available date and time, attach photos, view
+your next appointment, and cancel an appointment within the allowed
+window. The App is not a contract for services; it only arranges for GTA
+Gas to receive your request. Any services actually provided are governed
+by the separate terms and pricing you agree to with GTA Gas, not by this
+Agreement.
+
+2. YOUR ACCOUNT AND SIGN-IN
+Where the App offers sign-in (for example, through Google or Facebook),
+we use that sign-in only to confirm that a real client is making the
+request. We do not collect or store the rest of the information held by
+your sign-in provider, including your email address. You are responsible
+for keeping your device and any credentials secure and for the accuracy
+of the information you submit.
+
+3. BOOKING AND CANCELLATION
+Appointments you request through the App are requests and are subject to
+confirmation by GTA Gas. Availability shown in the App may change before
+confirmation. You must provide truthful and complete information,
+including a valid phone number and a postal code within the serviced
+area. Your street address is optional at the time of booking, but it will
+be needed for the service appointment to take place; you can provide it
+during a follow-up call with the technician. Cancellation is only
+available as described in the App, within the posted cancellation window;
+if you are outside that window, contact GTA Gas directly.
+
+4. ACCEPTABLE USE
+You may use the App only for its intended purpose: requesting and
+managing your own appointments with GTA Gas. You must not: submit false
+or misleading information; book appointments on behalf of others without
+their consent; interfere with the App or its data; attempt to gain
+unauthorized access to any part of the App or its backend; or use the App
+in any unlawful way.
+
+5. LICENSE GRANT AND RESTRICTIONS
+We grant you a personal, non-exclusive, non-transferable, revocable
+licence to install and use the App on devices you own or control, solely
+to interact with GTA Gas as described in this Agreement. You may not copy,
+modify, adapt, translate, reverse engineer, decompile, disassemble, rent,
+lease, sublicense, sell, or otherwise exploit the App or any part of it,
+except as expressly permitted by law or by this Agreement.
+
+6. INTELLECTUAL PROPERTY
+The App, including its software, design, text, graphics, and the
+"Book Service" and GTA Gas names and logos, is owned by or licensed to
+GTA Gas and is protected by copyright, trademark, and other laws. Nothing
+in this Agreement transfers any ownership right to you.
+
+7. PRIVACY AND DATA
+Your privacy matters to us. The details you provide in a booking are used
+only internally to deliver and manage the appointment, are not sold or
+shared, and are stored securely. The App does not collect the information
+held by your sign-in provider. See the App's Info section for more detail.
+This Agreement does not replace any privacy statement we publish.
+
+8. THIRD-PARTY SERVICES
+The App may rely on third-party services (for example, your sign-in
+provider and map data). Those services are provided under their own terms,
+and we are not responsible for their availability or content.
+
+9. UPDATES, CHANGES, AND AVAILABILITY
+We may update the App, add or remove features, and change pricing,
+availability, or service areas at any time. We do not guarantee that the
+App will be available at all times or free of errors, and we may suspend
+or discontinue it without notice.
+
+10. NO WARRANTY
+To the maximum extent permitted by law, the App is provided "as is" and
+"as available", without warranties of any kind, whether express or
+implied, including warranties of merchantability, fitness for a
+particular purpose, accuracy, or non-infringement.
+
+11. LIMITATION OF LIABILITY
+To the maximum extent permitted by law, GTA Gas will not be liable for
+any indirect, incidental, special, consequential, or punitive damages, or
+for any loss of data, profits, or goodwill, arising out of or related to
+your use of, or inability to use, the App, even if we were advised of the
+possibility of such damages. Nothing in this Agreement limits liability
+that cannot be limited by law.
+
+12. TERMINATION
+This Agreement continues until terminated. You may stop using the App and
+delete it at any time. We may suspend or terminate your access to the App
+if you breach this Agreement or misuse the App.
+
+13. CHANGES TO THIS AGREEMENT
+We may update this Agreement from time to time. The current version is
+available in the App. Continued use of the App after a change takes effect
+means you accept the updated Agreement.
+
+14. GOVERNING LAW
+This Agreement is governed by the laws of the Province of Ontario and the
+federal laws of Canada applicable there, without regard to conflict-of-law
+rules. You agree that any dispute will be resolved in the courts located
+in Ontario.
+
+15. GENERAL
+If any part of this Agreement is found to be unenforceable, the remaining
+parts stay in effect. Our failure to enforce any provision is not a waiver
+of that provision. This Agreement, together with any terms referenced in
+it, is the entire agreement between you and GTA Gas about the App.
+
+CONTACT
+Questions about this Agreement or the App:
+Website: gta-gas.ca

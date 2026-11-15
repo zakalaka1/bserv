@@ -13,16 +13,16 @@
   "contentRequired": "Enter content before saving.",
   "contentSaved": "Notes and pricing saved.",
   "contentSaveFailed": "Could not save Notes and Pricing. Please try again.",
-  "workNotes": "Work Notes",
+  "workNotes": "Work notes",
   "workNotesHint": "Add work notes",
   "workNotesSaved": "Work notes saved.",
   "workNotesSaveFailed": "Could not save work notes. Please try again.",
   "book": "Book",
-  "latest": "Latest",
-  "latestAppointment": "Latest Appointment",
-  "signInToSeeLatestAppointment": "Sign in to see your latest appointment.",
-  "noLatestAppointment": "You don't have any appointments yet.",
-  "latestAppointmentLoadFailed": "Could not load your latest appointment. Please try again.",
+  "next": "Next",
+  "nextAppointment": "Next appointment",
+  "signInToSeeNextAppointment": "Sign in to see your next appointment.",
+  "noNextAppointment": "You don't have any appointments yet.",
+  "nextAppointmentLoadFailed": "Could not load your next appointment. Please try again.",
   "appointmentDateLabel": "Date",
   "appointmentTimeLabel": "Time",
   "appointmentStatusScheduled": "Scheduled",
@@ -41,7 +41,7 @@
   "review": "Review",
   "reviewBookings": "Review bookings",
   "details": "Details",
-  "bookingDetails": "Booking Details",
+  "bookingDetails": "Booking details",
   "blockOff": "Block-off",
   "blockOffTitle": "Block off time",
   "selectDateToBlock": "Select a date before choosing times to block.",
@@ -74,7 +74,29 @@
   "phone": "Phone",
   "address": "Address",
   "eula": "EULA",
+  "eulaLoadFailed": "Could not load the End User License Agreement. Please try again.",
   "info": "Info",
+  "infoCompanyPresence": "This app is part of the company's electronic presence. For ways to connect and for information on the equipment and services we offer, please visit",
+  "infoPleaseNote": "Please note the following:",
+  "infoBookingLead": "The earliest day available for booking is {minimumLeadDays} days from today. This allows for appropriate planning and information gathering on our side.",
+  "@infoBookingLead": {
+    "placeholders": {
+      "minimumLeadDays": {
+        "type": "int"
+      }
+    }
+  },
+  "infoCancellation": "You can cancel your own appointment no later than {cancellationLeadWorkdays} work days ahead of it. Please call us if you still need to cancel.",
+  "@infoCancellation": {
+    "placeholders": {
+      "cancellationLeadWorkdays": {
+        "type": "int"
+      }
+    }
+  },
+  "infoLoginPrivacy": "The sign-in you provide (for example, through Google or another provider) is used only to confirm that a real client is making the booking. We do not collect any of the information stored by your provider, including your email address.",
+  "infoPrivacyConfidentiality": "We are committed to protecting your privacy and keeping your personal information, your property information, and your private life confidential — except where the law requires otherwise.",
+  "infoDataPrivacy": "We do not share or sell the details you provide in the booking to anyone. Your data is used only internally and is stored securely.",
   "menuActionComingSoon": "{item} is not available yet.",
   "@menuActionComingSoon": {
     "placeholders": {

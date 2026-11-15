@@ -12,6 +12,10 @@ import '../l10n/app_localizations.dart';
 import '../services/auth_gateway.dart';
 import 'book_service_shell.dart';
 
+/// The Material 3 seed colour: a natural-gas flame blue that tints the
+/// whole app's accent palette in both light and dark mode.
+const _gasBlueSeed = Color(0xFF1A73E8);
+
 class BookServiceApp extends StatefulWidget {
   const BookServiceApp({
     super.key,
@@ -138,8 +142,6 @@ class _BookServiceAppState extends State<BookServiceApp> {
 
   @override
   Widget build(BuildContext context) {
-    const seedColor = Color(0xFF246B5B);
-
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,
@@ -151,13 +153,13 @@ class _BookServiceAppState extends State<BookServiceApp> {
       ],
       supportedLocales: AppLocalizations.supportedLocales,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: seedColor),
+        colorScheme: ColorScheme.fromSeed(seedColor: _gasBlueSeed),
         useMaterial3: true,
       ),
       themeMode: _themeMode,
       darkTheme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: seedColor,
+          seedColor: _gasBlueSeed,
           brightness: Brightness.dark,
         ),
         useMaterial3: true,

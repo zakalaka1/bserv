@@ -175,7 +175,7 @@ abstract class AppLocalizations {
   /// No description provided for @workNotes.
   ///
   /// In en, this message translates to:
-  /// **'Work Notes'**
+  /// **'Work notes'**
   String get workNotes;
 
   /// No description provided for @workNotesHint.
@@ -202,35 +202,35 @@ abstract class AppLocalizations {
   /// **'Book'**
   String get book;
 
-  /// No description provided for @latest.
+  /// No description provided for @next.
   ///
   /// In en, this message translates to:
-  /// **'Latest'**
-  String get latest;
+  /// **'Next'**
+  String get next;
 
-  /// No description provided for @latestAppointment.
+  /// No description provided for @nextAppointment.
   ///
   /// In en, this message translates to:
-  /// **'Latest Appointment'**
-  String get latestAppointment;
+  /// **'Next appointment'**
+  String get nextAppointment;
 
-  /// No description provided for @signInToSeeLatestAppointment.
+  /// No description provided for @signInToSeeNextAppointment.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to see your latest appointment.'**
-  String get signInToSeeLatestAppointment;
+  /// **'Sign in to see your next appointment.'**
+  String get signInToSeeNextAppointment;
 
-  /// No description provided for @noLatestAppointment.
+  /// No description provided for @noNextAppointment.
   ///
   /// In en, this message translates to:
   /// **'You don\'t have any appointments yet.'**
-  String get noLatestAppointment;
+  String get noNextAppointment;
 
-  /// No description provided for @latestAppointmentLoadFailed.
+  /// No description provided for @nextAppointmentLoadFailed.
   ///
   /// In en, this message translates to:
-  /// **'Could not load your latest appointment. Please try again.'**
-  String get latestAppointmentLoadFailed;
+  /// **'Could not load your next appointment. Please try again.'**
+  String get nextAppointmentLoadFailed;
 
   /// No description provided for @appointmentDateLabel.
   ///
@@ -343,7 +343,7 @@ abstract class AppLocalizations {
   /// No description provided for @bookingDetails.
   ///
   /// In en, this message translates to:
-  /// **'Booking Details'**
+  /// **'Booking details'**
   String get bookingDetails;
 
   /// No description provided for @blockOff.
@@ -538,11 +538,59 @@ abstract class AppLocalizations {
   /// **'EULA'**
   String get eula;
 
+  /// No description provided for @eulaLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the End User License Agreement. Please try again.'**
+  String get eulaLoadFailed;
+
   /// No description provided for @info.
   ///
   /// In en, this message translates to:
   /// **'Info'**
   String get info;
+
+  /// No description provided for @infoCompanyPresence.
+  ///
+  /// In en, this message translates to:
+  /// **'This app is part of the company\'s electronic presence. For ways to connect and for information on the equipment and services we offer, please visit'**
+  String get infoCompanyPresence;
+
+  /// No description provided for @infoPleaseNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Please note the following:'**
+  String get infoPleaseNote;
+
+  /// No description provided for @infoBookingLead.
+  ///
+  /// In en, this message translates to:
+  /// **'The earliest day available for booking is {minimumLeadDays} days from today. This allows for appropriate planning and information gathering on our side.'**
+  String infoBookingLead(int minimumLeadDays);
+
+  /// No description provided for @infoCancellation.
+  ///
+  /// In en, this message translates to:
+  /// **'You can cancel your own appointment no later than {cancellationLeadWorkdays} work days ahead of it. Please call us if you still need to cancel.'**
+  String infoCancellation(int cancellationLeadWorkdays);
+
+  /// No description provided for @infoLoginPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in you provide (for example, through Google or another provider) is used only to confirm that a real client is making the booking. We do not collect any of the information stored by your provider, including your email address.'**
+  String get infoLoginPrivacy;
+
+  /// No description provided for @infoPrivacyConfidentiality.
+  ///
+  /// In en, this message translates to:
+  /// **'We are committed to protecting your privacy and keeping your personal information, your property information, and your private life confidential — except where the law requires otherwise.'**
+  String get infoPrivacyConfidentiality;
+
+  /// No description provided for @infoDataPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'We do not share or sell the details you provide in the booking to anyone. Your data is used only internally and is stored securely.'**
+  String get infoDataPrivacy;
 
   /// No description provided for @menuActionComingSoon.
   ///

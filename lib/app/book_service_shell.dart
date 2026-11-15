@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../data/appointments/appointment_repository.dart';
 import '../data/blocked_phones/blocked_phone_repository.dart';
@@ -11,13 +12,19 @@ import '../features/auth/admin_login_screen.dart';
 import '../features/booking/blockoff_time_screen.dart';
 import '../features/booking/booking_calendar_screen.dart';
 import '../features/booking/customer_details_screen.dart';
-import '../features/booking/latest_appointment_screen.dart';
+import '../features/booking/next_appointment_screen.dart';
 import '../features/review/review_booking_details_screen.dart';
 import '../features/review/review_bookings_screen.dart';
 import '../features/service_area/service_area_map.dart';
 import '../features/worknotes/worknotes_screen.dart';
 import '../l10n/app_localizations.dart';
 import '../services/auth_gateway.dart';
+import '../services/url_launcher_service.dart';
+import 'app_config.dart';
+
+const _companyWebsiteUrl = 'https://gta-gas.ca';
+const _companyWebsiteLabel = 'gta-gas.ca';
+const _eulaAssetPath = 'assets/legal/eula.txt';
 
 enum _ShellMenuAction {
   adminLogin,
@@ -145,9 +152,131 @@ class _BookServiceShellState extends State<BookServiceShell> {
     );
   }
 
+  /// The Info menu item opens a card with the company's contact link and the
+  /// booking, cancellation and privacy rules, instead of the "coming soon"
+  /// placeholder the other not-yet-implemented actions share.
+  void _showInfoDialog(AppLocalizations localizations) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(localizations.info),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(text: '${localizations.infoCompanyPresence} '),
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.baseline,
+                      baseline: TextBaseline.alphabetic,
+                      child: GestureDetector(
+                        key: const ValueKey('info-website-link'),
+                        onTap: _openWebsite,
+                        child: Text(
+                          _companyWebsiteLabel,
+                          style: TextStyle(
+                            color: Theme.of(dialogContext).colorScheme.primary,
+                            decoration: TextDecoration.underline,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const TextSpan(text: '.'),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                localizations.infoPleaseNote,
+                style: Theme.of(dialogContext).textTheme.titleSmall,
+              ),
+              const SizedBox(height: 8),
+              _infoBullet(
+                localizations.infoBookingLead(BookingSchedule.minimumLeadDays),
+              ),
+              _infoBullet(
+                localizations.infoCancellation(
+                  BookingSchedule.cancellationLeadWorkdays,
+                ),
+              ),
+              _infoBullet(localizations.infoLoginPrivacy),
+              _infoBullet(localizations.infoPrivacyConfidentiality),
+              _infoBullet(localizations.infoDataPrivacy),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(localizations.close),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The EULA menu item shows the bundled End User License Agreement. The text
+  /// lives in `assets/legal/eula.txt` so it can be updated without touching
+  /// code.
+  void _showEulaDialog(AppLocalizations localizations) {
+    final eulaText = rootBundle.loadString(_eulaAssetPath);
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(localizations.eula),
+        content: FutureBuilder<String>(
+          future: eulaText,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return Text(localizations.eulaLoadFailed);
+            }
+            final text = snapshot.data;
+            if (text == null) {
+              return const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: CircularProgressIndicator(),
+                ),
+              );
+            }
+            return SingleChildScrollView(child: Text(text));
+          },
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(localizations.close),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openWebsite() async {
+    await launchWebsite(Uri.parse(_companyWebsiteUrl));
+  }
+
+  Widget _infoBullet(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('•  '),
+          Expanded(child: Text(text)),
+        ],
+      ),
+    );
+  }
+
   Widget _buildOverflowMenu(AppLocalizations localizations) {
     final menuController = MenuController();
     final actions = [
+      _ShellMenuAction.info,
+      _ShellMenuAction.eula,
       widget.isAdminLoggedIn
           ? _ShellMenuAction.adminLogout
           : _ShellMenuAction.adminLogin,
@@ -156,8 +285,6 @@ class _BookServiceShellState extends State<BookServiceShell> {
         _ShellMenuAction.blockOff,
         _ShellMenuAction.workNotes,
       ],
-      _ShellMenuAction.eula,
-      _ShellMenuAction.info,
     ];
 
     return MenuAnchor(
@@ -184,8 +311,8 @@ class _BookServiceShellState extends State<BookServiceShell> {
                           _showReviewDetailsScreen = false;
                           _showWorkNotes = false;
                           _reviewDate = null;
-                          _selectedIndex = 1;
                         });
+                        _returnToLanding();
                       })
                       .catchError((_) {
                         if (mounted) {
@@ -216,6 +343,10 @@ class _BookServiceShellState extends State<BookServiceShell> {
                     _showBlockoffScreen = false;
                     _showWorkNotes = true;
                   });
+                } else if (action == _ShellMenuAction.eula) {
+                  _showEulaDialog(localizations);
+                } else if (action == _ShellMenuAction.info) {
+                  _showInfoDialog(localizations);
                 } else {
                   _showMenuActionDialog(localizations, action);
                 }
@@ -327,7 +458,9 @@ class _BookServiceShellState extends State<BookServiceShell> {
   Widget _buildAppBarLogo(bool isDark) {
     return Center(
       child: Image.asset(
-        isDark ? 'assets/images/logo_dark.png' : 'assets/images/logo_light.png',
+        isDark
+            ? 'assets/images/logo_dark3.png'
+            : 'assets/images/logo_light3.png',
         key: const ValueKey('company-logo'),
         height: 40,
         fit: BoxFit.contain,
@@ -341,8 +474,8 @@ class _BookServiceShellState extends State<BookServiceShell> {
     final titles = [
       localizations.announcements,
       localizations.book,
-      localizations.latestAppointment,
-      localizations.login,
+      localizations.nextAppointment,
+      widget.isAuthenticated ? localizations.signOut : localizations.login,
     ];
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final title = _showAdminLogin
@@ -467,7 +600,7 @@ class _BookServiceShellState extends State<BookServiceShell> {
                   onStepChanged: (step) => setState(() => _bookingStep = step),
                   onBooked: _onBookingComplete,
                 ),
-                LatestAppointmentScreen(
+                NextAppointmentScreen(
                   isAuthenticated: widget.isAuthenticated,
                   appointmentRepository: widget.appointmentRepository,
                   onLoginRequested: () => _showLogin(returnIndex: 2),
@@ -478,6 +611,7 @@ class _BookServiceShellState extends State<BookServiceShell> {
                   authGateway: widget.authGateway,
                   onCancel: _showBook,
                   onSignInComplete: _returnFromLogin,
+                  onSignOutComplete: _returnToLanding,
                 ),
               ],
             ),
@@ -525,16 +659,18 @@ class _BookServiceShellState extends State<BookServiceShell> {
           label: localizations.book,
         ),
         NavigationDestination(
-          key: const ValueKey('nav-latest'),
+          key: const ValueKey('nav-next'),
           icon: const Icon(Icons.event_note_outlined),
           selectedIcon: const Icon(Icons.event_note),
-          label: localizations.latest,
+          label: localizations.next,
         ),
         NavigationDestination(
           key: const ValueKey('nav-login'),
           icon: const Icon(Icons.person_outline),
           selectedIcon: const Icon(Icons.person),
-          label: localizations.login,
+          label: widget.isAuthenticated
+              ? localizations.signOut
+              : localizations.login,
         ),
       ],
     );
@@ -566,6 +702,13 @@ class _BookServiceShellState extends State<BookServiceShell> {
   }
 
   void _showBook() {
+    setState(() => _selectedIndex = 1);
+  }
+
+  /// Returns to the public landing screen (the service-area map), resetting the
+  /// booking flow so a signed-out visitor always lands on a clean first step.
+  void _returnToLanding() {
+    _bookTabKey.currentState?.resetToServiceArea();
     setState(() => _selectedIndex = 1);
   }
 
@@ -743,6 +886,19 @@ class BookTabScreenState extends State<BookTabScreen> {
     widget.onStepChanged(BookTabStep.serviceArea);
   }
 
+  /// Resets the whole flow to the service-area landing step.
+  void resetToServiceArea() {
+    setState(() {
+      _showCustomerDetails = false;
+      _showCalendar = false;
+      _selectedArea = null;
+      _serviceType = null;
+      _appointmentDate = null;
+      _appointmentTimeSlot = null;
+    });
+    widget.onStepChanged(BookTabStep.serviceArea);
+  }
+
   void _book() {
     setState(() {
       _showCustomerDetails = false;
@@ -764,12 +920,14 @@ class LoginTabScreen extends StatefulWidget {
     required this.authGateway,
     required this.onCancel,
     required this.onSignInComplete,
+    required this.onSignOutComplete,
   });
 
   final bool isAuthenticated;
   final AuthGateway authGateway;
   final VoidCallback onCancel;
   final VoidCallback onSignInComplete;
+  final VoidCallback onSignOutComplete;
 
   @override
   State<LoginTabScreen> createState() => _LoginTabScreenState();
@@ -784,6 +942,26 @@ class _LoginTabScreenState extends State<LoginTabScreen> {
       await operation();
       if (mounted && !widget.isAuthenticated) {
         widget.onSignInComplete();
+      }
+    } catch (_) {
+      if (mounted) {
+        final localizations = AppLocalizations.of(context)!;
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(localizations.signInFailed)));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSigningIn = false);
+      }
+    }
+  }
+
+  Future<void> _signOut() async {
+    setState(() => _isSigningIn = true);
+    try {
+      await widget.authGateway.signOut();
+      if (mounted) {
+        widget.onSignOutComplete();
       }
     } catch (_) {
       if (mounted) {
@@ -893,9 +1071,7 @@ class _LoginTabScreenState extends State<LoginTabScreen> {
                 ] else ...[
                   OutlinedButton.icon(
                     key: const ValueKey('sign-out'),
-                    onPressed: _isSigningIn
-                        ? null
-                        : () => _runAuthOperation(widget.authGateway.signOut),
+                    onPressed: _isSigningIn ? null : _signOut,
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size.fromHeight(48),
                     ),

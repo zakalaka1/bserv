@@ -10,10 +10,10 @@ enum _ReviewTimeSlot { morning, midday, afternoon, evening }
 /// Admin-only overview of one day's bookings.
 ///
 /// The layout mirrors `BlockoffTimeScreen`: a calendar plus one row per time
-/// slot. A slot with an appointment offers the standard Material 3 "Details"
-/// button - even when its cancellation has already freed the time, so the
-/// admin can still reopen the record - while blocked-off slots are labelled and
-/// free slots show only their time.
+/// slot. A slot with an appointment or a block-off offers the standard Material
+/// 3 "Details" button - even when a cancellation has already freed the time, so
+/// the admin can still reopen the record - while free slots show only their
+/// time.
 class ReviewBookingsScreen extends StatefulWidget {
   const ReviewBookingsScreen({
     super.key,
@@ -31,7 +31,7 @@ class ReviewBookingsScreen extends StatefulWidget {
   /// calendar uses to keep reserved days selectable.
   final AppointmentRepository appointmentRepository;
 
-  /// Opens the review details for one customer booking.
+  /// Opens the review details for a booked or blocked-off slot.
   final void Function(DateTime date, String timeSlot) onOpenDetails;
 
   /// Mirrors each slot row so the Details button moves to the leading edge
@@ -245,7 +245,7 @@ class _ReviewBookingsScreenState extends State<ReviewBookingsScreen> {
     final label = _slotLabel(localizations, timeSlot);
     final isBlocked = blockedSlots.contains(label);
     final isBooked = customerBooked.contains(label);
-    final detailsButton = isBooked
+    final detailsButton = isBooked || isBlocked
         ? FilledButton.tonal(
             key: ValueKey('review-details-${timeSlot.name}'),
             onPressed: () => widget.onOpenDetails(_selectedDate, label),

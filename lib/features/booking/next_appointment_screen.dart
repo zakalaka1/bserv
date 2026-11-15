@@ -7,8 +7,8 @@ import '../../data/appointments/appointment_repository.dart';
 import '../../features/service_area/service_area_map.dart';
 import '../../l10n/app_localizations.dart';
 
-class LatestAppointmentScreen extends StatefulWidget {
-  const LatestAppointmentScreen({
+class NextAppointmentScreen extends StatefulWidget {
+  const NextAppointmentScreen({
     super.key,
     required this.isAuthenticated,
     required this.appointmentRepository,
@@ -22,11 +22,10 @@ class LatestAppointmentScreen extends StatefulWidget {
   final VoidCallback onBookRequested;
 
   @override
-  State<LatestAppointmentScreen> createState() =>
-      _LatestAppointmentScreenState();
+  State<NextAppointmentScreen> createState() => _NextAppointmentScreenState();
 }
 
-class _LatestAppointmentScreenState extends State<LatestAppointmentScreen> {
+class _NextAppointmentScreenState extends State<NextAppointmentScreen> {
   /// Set while a cancellation is in flight so the button cannot be tapped twice.
   bool _isCancelling = false;
 
@@ -557,21 +556,21 @@ class _LatestAppointmentScreenState extends State<LatestAppointmentScreen> {
     if (!widget.isAuthenticated) {
       return _emptyState(
         context,
-        message: localizations.signInToSeeLatestAppointment,
+        message: localizations.signInToSeeNextAppointment,
         actionLabel: localizations.login,
         onAction: widget.onLoginRequested,
       );
     }
 
     return StreamBuilder<AppointmentRecord?>(
-      stream: widget.appointmentRepository.watchLatestAppointment(),
+      stream: widget.appointmentRepository.watchNextAppointment(),
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Text(
-                localizations.latestAppointmentLoadFailed,
+                localizations.nextAppointmentLoadFailed,
                 textAlign: TextAlign.center,
               ),
             ),
@@ -587,7 +586,7 @@ class _LatestAppointmentScreenState extends State<LatestAppointmentScreen> {
         if (appointment == null) {
           return _emptyState(
             context,
-            message: localizations.noLatestAppointment,
+            message: localizations.noNextAppointment,
             actionLabel: localizations.book,
             onAction: widget.onBookRequested,
           );
@@ -702,5 +701,5 @@ class _LatestAppointmentScreenState extends State<LatestAppointmentScreen> {
   }
 }
 
-/// Rows on the latest appointment that support inline editing.
+/// Rows on the next appointment that support inline editing.
 enum _EditableField { name, issue }

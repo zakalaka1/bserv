@@ -95,10 +95,9 @@ under Authentication, sign-in method, before a customer can sign in at all: ever
 rule requires `request.auth != null`, so an unauthenticated client cannot even
 read the service list. Email/Password alone is not enough for customers.
 
-Deploy the security rules and the composite indexes before using the real
-project. The index declared in `firestore.indexes.json` is what makes the
-"latest appointment" query (equal on `userId`, order by `createdAt`) legal;
-without it that query fails in production even though the emulator accepts it:
+Deploy the security rules before using the real project. The app reads each
+customer's own appointments with a single `userId` equality filter and picks the
+next appointment in Dart, so no composite index is required:
 
 ```sh
 firebase deploy --only firestore,storage --project bserv-512916
@@ -252,13 +251,16 @@ claim can update them. The content is readable publicly so customers can see
 the provider's latest notes and prices without signing in. Firestore Rules
 enforce the write restriction independently of the hidden admin form.
 
-### Latest Appointment
+### Next Appointment
 
-The Latest tab shows the signed-in customer's most recently created appointment,
-regardless of status, using `userId` and descending `createdAt`. The Firestore
-composite index is defined in `firestore.indexes.json`. Signed-out customers are
-prompted to log in; customers with no appointments can start a booking from the
-empty state. Firestore Rules restrict appointment reads to the owner or admin.
+The Next tab shows the signed-in customer's next upcoming appointment: the
+soonest `scheduled` booking dated today or later. When nothing is scheduled
+today or later, it falls back to the most recently dated appointment in any
+status, so a customer with only past bookings still sees one. The choice is made
+in Dart by `nextAppointmentFrom` over the customer's own appointments. Signed-out
+customers are prompted to log in; customers with no appointments can start a
+booking from the empty state. Firestore Rules restrict appointment reads to the
+owner or admin.
 
 While the appointment is still `scheduled`, the customer can edit three things
 in place, one row at a time: the name, the issue description, and - only when
@@ -375,8 +377,8 @@ The landing screen (the Book tab's service-area map) shows the company logo in
 the app-bar title slot, centered like every other heading. The assets live in
 `assets/images/`, declared as a folder in `pubspec.yaml`:
 
-- `logo_light.png` - shown in the light theme
-- `logo_dark.png` - shown in the dark theme
+- `logo_light3.png` - shown in the light theme
+- `logo_dark3.png` - shown in the dark theme
 
 Both are transparent PNGs, 600x240 (a 2.5:1 wordmark). They render 40 logical
 pixels tall, so Flutter scales the 240-pixel source down to fit the 56-pixel

@@ -50,7 +50,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not save Notes and Pricing. Please try again.';
 
   @override
-  String get workNotes => 'Work Notes';
+  String get workNotes => 'Work notes';
 
   @override
   String get workNotesHint => 'Add work notes';
@@ -66,21 +66,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get book => 'Book';
 
   @override
-  String get latest => 'Latest';
+  String get next => 'Next';
 
   @override
-  String get latestAppointment => 'Latest Appointment';
+  String get nextAppointment => 'Next appointment';
 
   @override
-  String get signInToSeeLatestAppointment =>
-      'Sign in to see your latest appointment.';
+  String get signInToSeeNextAppointment =>
+      'Sign in to see your next appointment.';
 
   @override
-  String get noLatestAppointment => 'You don\'t have any appointments yet.';
+  String get noNextAppointment => 'You don\'t have any appointments yet.';
 
   @override
-  String get latestAppointmentLoadFailed =>
-      'Could not load your latest appointment. Please try again.';
+  String get nextAppointmentLoadFailed =>
+      'Could not load your next appointment. Please try again.';
 
   @override
   String get appointmentDateLabel => 'Date';
@@ -138,7 +138,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get details => 'Details';
 
   @override
-  String get bookingDetails => 'Booking Details';
+  String get bookingDetails => 'Booking details';
 
   @override
   String get blockOff => 'Block-off';
@@ -245,7 +245,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get eula => 'EULA';
 
   @override
+  String get eulaLoadFailed =>
+      'Could not load the End User License Agreement. Please try again.';
+
+  @override
   String get info => 'Info';
+
+  @override
+  String get infoCompanyPresence =>
+      'This app is part of the company\'s electronic presence. For ways to connect and for information on the equipment and services we offer, please visit';
+
+  @override
+  String get infoPleaseNote => 'Please note the following:';
+
+  @override
+  String infoBookingLead(int minimumLeadDays) {
+    return 'The earliest day available for booking is $minimumLeadDays days from today. This allows for appropriate planning and information gathering on our side.';
+  }
+
+  @override
+  String infoCancellation(int cancellationLeadWorkdays) {
+    return 'You can cancel your own appointment no later than $cancellationLeadWorkdays work days ahead of it. Please call us if you still need to cancel.';
+  }
+
+  @override
+  String get infoLoginPrivacy =>
+      'The sign-in you provide (for example, through Google or another provider) is used only to confirm that a real client is making the booking. We do not collect any of the information stored by your provider, including your email address.';
+
+  @override
+  String get infoPrivacyConfidentiality =>
+      'We are committed to protecting your privacy and keeping your personal information, your property information, and your private life confidential — except where the law requires otherwise.';
+
+  @override
+  String get infoDataPrivacy =>
+      'We do not share or sell the details you provide in the booking to anyone. Your data is used only internally and is stored securely.';
 
   @override
   String menuActionComingSoon(String item) {

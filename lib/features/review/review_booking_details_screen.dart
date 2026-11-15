@@ -208,11 +208,11 @@ class _ReviewBookingDetailsScreenState
         return StreamBuilder<List<BlockedOffTime>>(
           stream: widget.blockedOffTimes,
           builder: (context, blockedSnapshot) {
-            final blockedSlots = {
+            final blockedSlots = <String, BlockedOffTime>{
               for (final entry
                   in blockedSnapshot.data ?? const <BlockedOffTime>[])
                 if (DateUtils.isSameDay(entry.date, widget.date))
-                  entry.timeSlot,
+                  entry.timeSlot: entry,
             };
             // A cancelled appointment leaves its slot free to be re-booked, so
             // one date and time slot can hold several records: the superseded
@@ -346,12 +346,13 @@ class _ReviewBookingDetailsScreenState
   Widget _buildSlotCard(
     AppLocalizations localizations,
     _DetailsTimeSlot timeSlot, {
-    required Set<String> blockedSlots,
+    required Map<String, BlockedOffTime> blockedSlots,
     required Set<String> blockedDigits,
     required AppointmentRecord? appointment,
   }) {
     final label = _slotLabel(localizations, timeSlot);
-    final isBlocked = blockedSlots.contains(label);
+    final blockedOff = blockedSlots[label];
+    final isBlocked = blockedOff != null;
     final colorScheme = Theme.of(context).colorScheme;
 
     return Card(
@@ -413,9 +414,22 @@ class _ReviewBookingDetailsScreenState
               const SizedBox(height: 4),
               _AdminNoteEditor(
                 key: ValueKey('review-note-${timeSlot.name}'),
-                appointment: appointment,
+                noteId: appointment.id,
+                adminNote: appointment.adminNote,
                 onSave: (note) => widget.appointmentRepository
                     .updateAppointmentNote(appointment.id, note),
+              ),
+            ] else if (blockedOff != null) ...[
+              // A hold with no customer record behind it still needs somewhere
+              // to note why the slot is unavailable, so the note lives on the
+              // `blockedoff` document itself.
+              const SizedBox(height: 4),
+              _AdminNoteEditor(
+                key: ValueKey('review-note-${timeSlot.name}'),
+                noteId: blockedOff.id,
+                adminNote: blockedOff.adminNote,
+                onSave: (note) => widget.appointmentRepository
+                    .updateAppointmentNote(blockedOff.id, note),
               ),
             ],
           ],
@@ -823,20 +837,25 @@ class _ReviewBookingDetailsScreenState
   }
 }
 
-/// Admin-only free-text note attached to a single booking.
+/// Admin-only free-text note attached to a booking or a blocked-off slot.
 ///
-/// Collapsed behind an "Add comment" button so the booking card stays
-/// compact; tapping it rolls a multiline editor open below the button.
+/// Collapsed behind an "Add comment" button so the slot card stays compact;
+/// tapping it rolls a multiline editor open below the button.
 class _AdminNoteEditor extends StatefulWidget {
   const _AdminNoteEditor({
     super.key,
-    required this.appointment,
+    required this.noteId,
+    required this.adminNote,
     required this.onSave,
   });
 
-  final AppointmentRecord appointment;
+  /// The appointment document the note belongs to, used to key the controls.
+  final String noteId;
 
-  /// Persists [note] for this appointment; throws when the write fails.
+  /// The note currently stored on that document; blank when none was saved.
+  final String adminNote;
+
+  /// Persists [note] for the document; throws when the write fails.
   final Future<void> Function(String note) onSave;
 
   @override
@@ -849,7 +868,7 @@ class _AdminNoteEditorState extends State<_AdminNoteEditor> {
   /// The note the screen last saw stored. Kept locally so the collapsed
   /// summary updates immediately, without waiting for the day's appointments
   /// stream to deliver the write.
-  late String _savedNote = widget.appointment.adminNote.trim();
+  late String _savedNote = widget.adminNote.trim();
 
   bool _expanded = false;
   bool _saving = false;
@@ -863,7 +882,7 @@ class _AdminNoteEditorState extends State<_AdminNoteEditor> {
   @override
   void didUpdateWidget(_AdminNoteEditor oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final note = widget.appointment.adminNote.trim();
+    final note = widget.adminNote.trim();
     if (note == _savedNote) return;
     _savedNote = note;
     // Never clobber a draft the admin is still typing.
@@ -919,7 +938,7 @@ class _AdminNoteEditorState extends State<_AdminNoteEditor> {
     final localizations = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final hasNote = _savedNote.isNotEmpty;
-    final id = widget.appointment.id;
+    final id = widget.noteId;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

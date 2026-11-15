@@ -7,6 +7,7 @@ import 'package:bserv/data/content/work_notes_repository.dart';
 import 'package:bserv/data/user/user_settings_repository.dart';
 import 'package:bserv/services/auth_gateway.dart';
 import 'package:bserv/services/phone_dialer.dart';
+import 'package:bserv/services/url_launcher_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -89,7 +90,7 @@ class _TestAuthGateway implements AuthGateway {
 
 class _TestAppointmentRepository implements AppointmentRepository {
   _TestAppointmentRepository({
-    this.latestAppointment,
+    this.nextAppointment,
     List<BlockedOffTime> blockedOffTimes = const [],
     List<AppointmentRecord> appointments = const [],
     this.updateError,
@@ -97,7 +98,7 @@ class _TestAppointmentRepository implements AppointmentRepository {
        _appointments = [...appointments];
 
   final drafts = <AppointmentDraft>[];
-  final AppointmentRecord? latestAppointment;
+  final AppointmentRecord? nextAppointment;
   final Object? updateError;
   final List<BlockedOffTime> _blocked;
   final bookedSlots = <BookedSlot>[];
@@ -125,8 +126,8 @@ class _TestAppointmentRepository implements AppointmentRepository {
   }
 
   @override
-  Stream<AppointmentRecord?> watchLatestAppointment() =>
-      Stream.value(latestAppointment);
+  Stream<AppointmentRecord?> watchNextAppointment() =>
+      Stream.value(nextAppointment);
 
   @override
   Stream<List<BookedSlot>> watchBookedSlots() =>
@@ -405,7 +406,7 @@ DateTime _nextNonWorkingDate(DateTime from) {
   return date;
 }
 
-AppointmentRecord _latestAppointment({
+AppointmentRecord _nextAppointment({
   required DateTime appointmentDate,
   String status = 'scheduled',
 }) {
@@ -584,7 +585,11 @@ void main() {
           builder: (_) => Scaffold(
             body: BlockoffTimeScreen(
               blockedOffTimes: Stream.value([
-                BlockedOffTime(date: selectedWeekday, timeSlot: '11 am - 1 pm'),
+                BlockedOffTime(
+                  id: 'blocked-midday',
+                  date: selectedWeekday,
+                  timeSlot: '11 am - 1 pm',
+                ),
               ]),
               bookedSlots: Stream.value([
                 BookedSlot(date: selectedWeekday, timeSlot: '11 am - 1 pm'),
@@ -667,25 +672,22 @@ void main() {
     expect(unblockedSlots, {'11 am - 1 pm'});
   });
 
-  testWidgets('Latest tab prompts signed-out customers to log in', (
+  testWidgets('Next tab prompts signed-out customers to log in', (
     tester,
   ) async {
     await _pumpApp(tester);
-    await tester.tap(find.byKey(const ValueKey('nav-latest')));
+    await tester.tap(find.byKey(const ValueKey('nav-next')));
     await tester.pumpAndSettle();
 
     expect(
       find.descendant(
         of: find.byType(AppBar),
-        matching: find.text('Latest Appointment'),
+        matching: find.text('Next appointment'),
       ),
       findsOneWidget,
     );
-    expect(find.text('Latest'), findsOneWidget);
-    expect(
-      find.text('Sign in to see your latest appointment.'),
-      findsOneWidget,
-    );
+    expect(find.text('Next'), findsOneWidget);
+    expect(find.text('Sign in to see your next appointment.'), findsOneWidget);
     await tester.tap(find.byType(FilledButton));
     await tester.pumpAndSettle();
     expect(find.text('Sign in to continue'), findsOneWidget);
@@ -694,13 +696,13 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(AppBar),
-        matching: find.text('Latest Appointment'),
+        matching: find.text('Next appointment'),
       ),
       findsOneWidget,
     );
   });
 
-  testWidgets('Latest tab offers Book when no appointment exists', (
+  testWidgets('Next tab offers Book when no appointment exists', (
     tester,
   ) async {
     await _pumpApp(
@@ -708,7 +710,7 @@ void main() {
       startAsAuthenticated: true,
       appointmentRepository: _TestAppointmentRepository(),
     );
-    await tester.tap(find.byKey(const ValueKey('nav-latest')));
+    await tester.tap(find.byKey(const ValueKey('nav-next')));
     await tester.pumpAndSettle();
 
     expect(find.text("You don't have any appointments yet."), findsOneWidget);
@@ -717,11 +719,11 @@ void main() {
     expect(find.byKey(const ValueKey('service-type-dropdown')), findsOneWidget);
   });
 
-  testWidgets('Latest tab shows the newest appointment in any status', (
+  testWidgets('Next tab shows a past appointment in any status', (
     tester,
   ) async {
     final appointmentRepository = _TestAppointmentRepository(
-      latestAppointment: AppointmentRecord(
+      nextAppointment: AppointmentRecord(
         id: 'appointment-123',
         appointmentDate: DateTime(2026, 11, 3),
         timeSlot: '1 pm - 3 pm',
@@ -742,7 +744,7 @@ void main() {
       startAsAuthenticated: true,
       appointmentRepository: appointmentRepository,
     );
-    await tester.tap(find.byKey(const ValueKey('nav-latest')));
+    await tester.tap(find.byKey(const ValueKey('nav-next')));
     await tester.pumpAndSettle();
 
     final dateText = MaterialLocalizations.of(
@@ -770,11 +772,11 @@ void main() {
     );
   });
 
-  testWidgets('Latest Appointment confirms when no photo was attached', (
+  testWidgets('Next appointment confirms when no photo was attached', (
     tester,
   ) async {
     final appointmentRepository = _TestAppointmentRepository(
-      latestAppointment: AppointmentRecord(
+      nextAppointment: AppointmentRecord(
         id: 'appointment-456',
         appointmentDate: DateTime(2026, 11, 4),
         timeSlot: '9 am - 11 am',
@@ -793,7 +795,7 @@ void main() {
       startAsAuthenticated: true,
       appointmentRepository: appointmentRepository,
     );
-    await tester.tap(find.byKey(const ValueKey('nav-latest')));
+    await tester.tap(find.byKey(const ValueKey('nav-next')));
     await tester.pumpAndSettle();
 
     expect(
@@ -802,11 +804,11 @@ void main() {
     );
   });
 
-  testWidgets('Latest appointment pill matches the review status tones', (
+  testWidgets('Next appointment pill matches the review status tones', (
     tester,
   ) async {
     final appointmentRepository = _TestAppointmentRepository(
-      latestAppointment: _latestAppointment(
+      nextAppointment: _nextAppointment(
         appointmentDate: _workingDateAhead(5),
         status: 'cancelled',
       ),
@@ -816,7 +818,7 @@ void main() {
       startAsAuthenticated: true,
       appointmentRepository: appointmentRepository,
     );
-    await tester.tap(find.byKey(const ValueKey('nav-latest')));
+    await tester.tap(find.byKey(const ValueKey('nav-next')));
     await tester.pumpAndSettle();
 
     final chipFinder = find.byType(Chip);
@@ -839,16 +841,14 @@ void main() {
     tester,
   ) async {
     final appointmentRepository = _TestAppointmentRepository(
-      latestAppointment: _latestAppointment(
-        appointmentDate: _workingDateAhead(5),
-      ),
+      nextAppointment: _nextAppointment(appointmentDate: _workingDateAhead(5)),
     );
     await _pumpApp(
       tester,
       startAsAuthenticated: true,
       appointmentRepository: appointmentRepository,
     );
-    await tester.tap(find.byKey(const ValueKey('nav-latest')));
+    await tester.tap(find.byKey(const ValueKey('nav-next')));
     await tester.pumpAndSettle();
 
     final cancelButton = find.byKey(const ValueKey('cancel-appointment'));
@@ -879,16 +879,14 @@ void main() {
     tester,
   ) async {
     final appointmentRepository = _TestAppointmentRepository(
-      latestAppointment: _latestAppointment(
-        appointmentDate: _workingDateAhead(5),
-      ),
+      nextAppointment: _nextAppointment(appointmentDate: _workingDateAhead(5)),
     );
     await _pumpApp(
       tester,
       startAsAuthenticated: true,
       appointmentRepository: appointmentRepository,
     );
-    await tester.tap(find.byKey(const ValueKey('nav-latest')));
+    await tester.tap(find.byKey(const ValueKey('nav-next')));
     await tester.pumpAndSettle();
 
     final cancelButton = find.byKey(const ValueKey('cancel-appointment'));
@@ -913,16 +911,14 @@ void main() {
     tester,
   ) async {
     final appointmentRepository = _TestAppointmentRepository(
-      latestAppointment: _latestAppointment(
-        appointmentDate: _workingDateAhead(2),
-      ),
+      nextAppointment: _nextAppointment(appointmentDate: _workingDateAhead(2)),
     );
     await _pumpApp(
       tester,
       startAsAuthenticated: true,
       appointmentRepository: appointmentRepository,
     );
-    await tester.tap(find.byKey(const ValueKey('nav-latest')));
+    await tester.tap(find.byKey(const ValueKey('nav-next')));
     await tester.pumpAndSettle();
 
     expect(find.text('Scheduled'), findsOneWidget);
@@ -934,16 +930,14 @@ void main() {
 
   testWidgets('Customer can edit the appointment name inline', (tester) async {
     final appointmentRepository = _TestAppointmentRepository(
-      latestAppointment: _latestAppointment(
-        appointmentDate: _workingDateAhead(5),
-      ),
+      nextAppointment: _nextAppointment(appointmentDate: _workingDateAhead(5)),
     );
     await _pumpApp(
       tester,
       startAsAuthenticated: true,
       appointmentRepository: appointmentRepository,
     );
-    await tester.tap(find.byKey(const ValueKey('nav-latest')));
+    await tester.tap(find.byKey(const ValueKey('nav-next')));
     await tester.pumpAndSettle();
 
     final editName = find.byKey(const ValueKey('edit-name'));
@@ -972,16 +966,14 @@ void main() {
 
   testWidgets('Customer can edit the issue description inline', (tester) async {
     final appointmentRepository = _TestAppointmentRepository(
-      latestAppointment: _latestAppointment(
-        appointmentDate: _workingDateAhead(5),
-      ),
+      nextAppointment: _nextAppointment(appointmentDate: _workingDateAhead(5)),
     );
     await _pumpApp(
       tester,
       startAsAuthenticated: true,
       appointmentRepository: appointmentRepository,
     );
-    await tester.tap(find.byKey(const ValueKey('nav-latest')));
+    await tester.tap(find.byKey(const ValueKey('nav-next')));
     await tester.pumpAndSettle();
 
     final editIssue = find.byKey(const ValueKey('edit-issue'));
@@ -1012,16 +1004,14 @@ void main() {
     tester,
   ) async {
     final appointmentRepository = _TestAppointmentRepository(
-      latestAppointment: _latestAppointment(
-        appointmentDate: _workingDateAhead(5),
-      ),
+      nextAppointment: _nextAppointment(appointmentDate: _workingDateAhead(5)),
     );
     await _pumpApp(
       tester,
       startAsAuthenticated: true,
       appointmentRepository: appointmentRepository,
     );
-    await tester.tap(find.byKey(const ValueKey('nav-latest')));
+    await tester.tap(find.byKey(const ValueKey('nav-next')));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('edit-name')));
@@ -1040,9 +1030,7 @@ void main() {
 
   testWidgets('A failed inline update keeps the editor open', (tester) async {
     final appointmentRepository = _TestAppointmentRepository(
-      latestAppointment: _latestAppointment(
-        appointmentDate: _workingDateAhead(5),
-      ),
+      nextAppointment: _nextAppointment(appointmentDate: _workingDateAhead(5)),
       updateError: StateError('offline'),
     );
     await _pumpApp(
@@ -1050,7 +1038,7 @@ void main() {
       startAsAuthenticated: true,
       appointmentRepository: appointmentRepository,
     );
-    await tester.tap(find.byKey(const ValueKey('nav-latest')));
+    await tester.tap(find.byKey(const ValueKey('nav-next')));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('edit-name')));
@@ -1070,20 +1058,16 @@ void main() {
     expect(find.byKey(const ValueKey('name-editor')), findsOneWidget);
   });
 
-  testWidgets('Latest appointment offers adding a missing photo', (
-    tester,
-  ) async {
+  testWidgets('Next appointment offers adding a missing photo', (tester) async {
     final appointmentRepository = _TestAppointmentRepository(
-      latestAppointment: _latestAppointment(
-        appointmentDate: _workingDateAhead(5),
-      ),
+      nextAppointment: _nextAppointment(appointmentDate: _workingDateAhead(5)),
     );
     await _pumpApp(
       tester,
       startAsAuthenticated: true,
       appointmentRepository: appointmentRepository,
     );
-    await tester.tap(find.byKey(const ValueKey('nav-latest')));
+    await tester.tap(find.byKey(const ValueKey('nav-next')));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('add-appointment-photo')), findsOneWidget);
@@ -1094,11 +1078,11 @@ void main() {
     );
   });
 
-  testWidgets('A stored photo is read-only on the latest appointment', (
+  testWidgets('A stored photo is read-only on the next appointment', (
     tester,
   ) async {
     final appointmentRepository = _TestAppointmentRepository(
-      latestAppointment: AppointmentRecord(
+      nextAppointment: AppointmentRecord(
         id: 'appointment-789',
         appointmentDate: _workingDateAhead(5),
         timeSlot: '1 pm - 3 pm',
@@ -1118,7 +1102,7 @@ void main() {
       startAsAuthenticated: true,
       appointmentRepository: appointmentRepository,
     );
-    await tester.tap(find.byKey(const ValueKey('nav-latest')));
+    await tester.tap(find.byKey(const ValueKey('nav-next')));
     await tester.pumpAndSettle();
 
     expect(
@@ -1132,7 +1116,7 @@ void main() {
     tester,
   ) async {
     final appointmentRepository = _TestAppointmentRepository(
-      latestAppointment: _latestAppointment(
+      nextAppointment: _nextAppointment(
         appointmentDate: _workingDateAhead(5),
         status: 'cancelled',
       ),
@@ -1142,7 +1126,7 @@ void main() {
       startAsAuthenticated: true,
       appointmentRepository: appointmentRepository,
     );
-    await tester.tap(find.byKey(const ValueKey('nav-latest')));
+    await tester.tap(find.byKey(const ValueKey('nav-next')));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('edit-name')), findsNothing);
@@ -1390,7 +1374,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(AppBar),
-        matching: find.text('Booking Details'),
+        matching: find.text('Booking details'),
       ),
       findsOneWidget,
     );
@@ -1546,6 +1530,14 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('sign-in-google')));
     await tester.pumpAndSettle();
 
+    expect(
+      tester
+          .widget<NavigationDestination>(
+            find.byKey(const ValueKey('nav-login')),
+          )
+          .label,
+      'Sign out',
+    );
     expect(find.byKey(const ValueKey('service-type-dropdown')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('nav-login')));
     await tester.pumpAndSettle();
@@ -1553,7 +1545,17 @@ void main() {
     expect(find.byKey(const ValueKey('sign-out')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('sign-out')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('sign-in-google')), findsOneWidget);
+    // Signing out returns to the public landing screen (the service-area map).
+    expect(find.byKey(const ValueKey('service-type-dropdown')), findsOneWidget);
+    expect(find.byKey(const ValueKey('sign-in-google')), findsNothing);
+    expect(
+      tester
+          .widget<NavigationDestination>(
+            find.byKey(const ValueKey('nav-login')),
+          )
+          .label,
+      'Sign in',
+    );
   });
 
   testWidgets('Customer form validates formats and limits free-text fields', (
@@ -1894,7 +1896,7 @@ void main() {
     final back = find.byKey(const ValueKey('booking-calendar-appbar-back'));
     final title = find.descendant(
       of: find.byType(AppBar),
-      matching: find.text('Booking Details'),
+      matching: find.text('Booking details'),
     );
     final overflow = find.byKey(const ValueKey('overflow-menu'));
     final handedness = find.byKey(const ValueKey('handedness-toggle'));
@@ -1940,7 +1942,7 @@ void main() {
     final back = find.byKey(const ValueKey('booking-calendar-appbar-back'));
     final title = find.descendant(
       of: find.byType(AppBar),
-      matching: find.text('Booking Details'),
+      matching: find.text('Booking details'),
     );
 
     // The title is narrower than the free space, so it is pushed inward from
@@ -1983,7 +1985,7 @@ void main() {
     final back = find.byKey(const ValueKey('booking-calendar-appbar-back'));
     final title = find.descendant(
       of: find.byType(AppBar),
-      matching: find.text('Booking Details'),
+      matching: find.text('Booking details'),
     );
 
     // The mirrored cluster leads with the controls in reverse order and the
@@ -2194,7 +2196,32 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(AlertDialog), findsOneWidget);
-        expect(find.text('Info is not available yet.'), findsOneWidget);
+        expect(find.text('Please note the following:'), findsOneWidget);
+        expect(find.textContaining('gta-gas.ca'), findsOneWidget);
+        expect(
+          find.textContaining(
+            '${BookingSchedule.minimumLeadDays} days from today',
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining(
+            '${BookingSchedule.cancellationLeadWorkdays} work days',
+          ),
+          findsOneWidget,
+        );
+        expect(find.textContaining('protecting your privacy'), findsOneWidget);
+
+        final launched = <Uri>[];
+        debugUrlLauncherOverride = (uri) async {
+          launched.add(uri);
+          return true;
+        };
+        addTearDown(() => debugUrlLauncherOverride = null);
+        await tester.tap(find.byKey(const ValueKey('info-website-link')));
+        await tester.pumpAndSettle();
+        expect(launched, [Uri.parse('https://gta-gas.ca')]);
+
         await tester.tap(find.text('Close'));
         await tester.pumpAndSettle();
 
@@ -2202,6 +2229,29 @@ void main() {
       },
     );
   }
+
+  testWidgets('EULA menu item opens the license agreement', (tester) async {
+    await _pumpApp(tester);
+    await tester.tap(find.byKey(const ValueKey('overflow-menu')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('menu-item-eula')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text('EULA'), findsOneWidget);
+    expect(find.textContaining('END USER LICENSE AGREEMENT'), findsOneWidget);
+    expect(
+      find.textContaining('Effective date: November 14, 2026'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('street address is optional'), findsOneWidget);
+
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsNothing);
+  });
 
   testWidgets('Admin menu includes Review and Block-off', (tester) async {
     await _pumpApp(tester, startAsAdmin: true);
@@ -2307,7 +2357,8 @@ void main() {
   });
 
   testWidgets(
-    'Admin Review overview defaults to today and offers Details for bookings',
+    'Admin Review overview defaults to today and offers Details for bookings '
+    'and block-offs',
     (tester) async {
       tester.view.physicalSize = const Size(800, 1100);
       tester.view.devicePixelRatio = 1;
@@ -2323,7 +2374,11 @@ void main() {
 
       final appointmentRepository = _TestAppointmentRepository(
         blockedOffTimes: [
-          BlockedOffTime(date: selectedWeekday, timeSlot: '1 pm - 3 pm'),
+          BlockedOffTime(
+            id: 'blocked-afternoon',
+            date: selectedWeekday,
+            timeSlot: '1 pm - 3 pm',
+          ),
         ],
         appointments: [
           AppointmentRecord(
@@ -2373,14 +2428,18 @@ void main() {
         isTrue,
       );
 
-      // Customer bookings are actionable; blocked-off slots are labelled, and
-      // free slots have neither a label nor a button.
+      // Customer bookings and blocked-off slots are both actionable; free slots
+      // have neither a label nor a button.
       expect(
         find.byKey(const ValueKey('review-details-midday')),
         findsOneWidget,
       );
+      expect(
+        find.byKey(const ValueKey('review-details-afternoon')),
+        findsOneWidget,
+      );
       expect(find.text('Blocked off'), findsOneWidget);
-      for (final slot in ['morning', 'afternoon', 'evening']) {
+      for (final slot in ['morning', 'evening']) {
         expect(find.byKey(ValueKey('review-details-$slot')), findsNothing);
       }
 
@@ -2399,6 +2458,19 @@ void main() {
         find.byKey(const ValueKey('review-details-slot-midday')),
         findsOneWidget,
       );
+
+      // A blocked-off slot's Details button reaches the same screen, where the
+      // hold is still labelled as such.
+      await tester.tap(find.byKey(const ValueKey('review-details-back')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('review-details-afternoon')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('review-details-back')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('review-details-slot-afternoon')),
+        findsOneWidget,
+      );
+      expect(find.text('Blocked off'), findsOneWidget);
     },
   );
 
@@ -2711,7 +2783,11 @@ void main() {
 
       final appointmentRepository = _TestAppointmentRepository(
         blockedOffTimes: [
-          BlockedOffTime(date: workday, timeSlot: '1 pm - 3 pm'),
+          BlockedOffTime(
+            id: 'blocked-afternoon',
+            date: workday,
+            timeSlot: '1 pm - 3 pm',
+          ),
         ],
         appointments: [
           AppointmentRecord(
@@ -3242,7 +3318,11 @@ void main() {
     // and the same time now carries a `blockedoff` placeholder.
     final appointmentRepository = _TestAppointmentRepository(
       blockedOffTimes: [
-        BlockedOffTime(date: workday, timeSlot: '9 am - 11 am'),
+        BlockedOffTime(
+          id: 'blocked-morning',
+          date: workday,
+          timeSlot: '9 am - 11 am',
+        ),
       ],
       appointments: [
         AppointmentRecord(
@@ -3488,6 +3568,76 @@ void main() {
     expect(tester.widget<TextField>(field).controller?.text, isEmpty);
   });
 
+  testWidgets('Admin adds a comment to a blocked-off slot from Review details', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    var workday = DateUtils.dateOnly(DateTime.now());
+    while (!BookingSchedule.workingWeekdays.contains(workday.weekday)) {
+      workday = DateUtils.addDaysToDate(workday, 1);
+    }
+
+    // A slot put on hold on its own: no customer record sits behind it, so the
+    // note hangs off the `blockedoff` placeholder document instead.
+    final appointmentRepository = _TestAppointmentRepository(
+      blockedOffTimes: [
+        BlockedOffTime(
+          id: 'blocked-afternoon',
+          date: workday,
+          timeSlot: '1 pm - 3 pm',
+        ),
+      ],
+    );
+
+    await _pumpApp(
+      tester,
+      startAsAdmin: true,
+      appointmentRepository: appointmentRepository,
+    );
+    await tester.tap(find.byKey(const ValueKey('overflow-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('menu-item-review')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('review-details-afternoon')));
+    await tester.pumpAndSettle();
+
+    // The hold is labelled, and now offers the same comment editor as bookings.
+    expect(find.text('Blocked off'), findsOneWidget);
+    final toggle = find.byKey(
+      const ValueKey('review-note-toggle-blocked-afternoon'),
+    );
+    final field = find.byKey(
+      const ValueKey('review-note-field-blocked-afternoon'),
+    );
+    expect(toggle, findsOneWidget);
+    expect(field, findsNothing);
+
+    await tester.ensureVisible(toggle);
+    await tester.pumpAndSettle();
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    await tester.enterText(field, 'Closed for inventory.');
+
+    final save = find.byKey(
+      const ValueKey('review-note-save-blocked-afternoon'),
+    );
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+
+    expect(appointmentRepository.noteUpdates, [
+      (appointmentId: 'blocked-afternoon', note: 'Closed for inventory.'),
+    ]);
+    expect(find.text('Comment saved.'), findsOneWidget);
+    expect(find.text('Edit comment'), findsOneWidget);
+    expect(find.text('Closed for inventory.'), findsOneWidget);
+  });
+
   testWidgets(
     'Review details uses the error tone for Cancelled and the primary tone '
     'for Blocked off',
@@ -3504,7 +3654,11 @@ void main() {
 
       final appointmentRepository = _TestAppointmentRepository(
         blockedOffTimes: [
-          BlockedOffTime(date: workday, timeSlot: '1 pm - 3 pm'),
+          BlockedOffTime(
+            id: 'blocked-afternoon',
+            date: workday,
+            timeSlot: '1 pm - 3 pm',
+          ),
         ],
         appointments: [
           AppointmentRecord(
@@ -3839,7 +3993,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(AppBar),
-        matching: find.text('Booking Details'),
+        matching: find.text('Booking details'),
       ),
       findsOneWidget,
     );
@@ -3931,7 +4085,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(AppBar),
-        matching: find.text('Work Notes'),
+        matching: find.text('Work notes'),
       ),
       findsOneWidget,
     );
@@ -3975,14 +4129,14 @@ void main() {
     // The test binding starts in the light theme.
     expect(
       (tester.widget<Image>(logo).image as AssetImage).assetName,
-      'assets/images/logo_light.png',
+      'assets/images/logo_light3.png',
     );
 
     await tester.tap(find.byKey(const ValueKey('theme-toggle')));
     await tester.pumpAndSettle();
     expect(
       (tester.widget<Image>(logo).image as AssetImage).assetName,
-      'assets/images/logo_dark.png',
+      'assets/images/logo_dark3.png',
     );
 
     // The logo belongs to the landing screen; later booking steps show text.
@@ -3994,7 +4148,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(AppBar),
-        matching: find.text('Booking Details'),
+        matching: find.text('Booking details'),
       ),
       findsOneWidget,
     );

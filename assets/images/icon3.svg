@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.0//EN" "http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd">
+<!-- Creator: CorelDRAW -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:odm="http://product.corel.com/CGS/11/cddns/" xml:space="preserve" width="2550px" height="3300px" style="shape-rendering:geometricPrecision; text-rendering:geometricPrecision; image-rendering:optimizeQuality; fill-rule:evenodd"
+     viewBox="0 0 2550 3300">
+ <defs>
+  <style type="text/css">
+   <![CDATA[
+    .fil6 {fill:none}
+    .fil0 {fill:#838281}
+    .fil2 {fill:#B6DDC7}
+    .fil8 {fill:#B76767}
+    .fil1 {fill:#DEDEDD}
+    .fil7 {fill:#E87877}
+    .fil3 {fill:#FFFB9C}
+    .fil5 {fill:#55A8DC}
+    .fil4 {fill:#D9DFE9}
+    .fil10 {fill:#DE4922}
+    .fil9 {fill:#E4693C}
+   ]]>
+  </style>
+ </defs>
+ <g id="Layer 1">
+  <defs>
+   <clipPath id="id0">
+    <path d="M537 742l1500 0 0 1500 -1500 0 0 -1500z"/>
+   </clipPath>
+  </defs>
+  <rect class="fil0" x="537" y="742" width="1500" height="1500"/>
+  <path class="fil1" d="M537 742l1500 0 0 1500 -1500 0 0 -1500z"/>
+  <g style="clip-path:url(#id0)">
+   <g>
+    <g>
+     <path class="fil2" d="M559 2439l-300 -914 837 -458 77 236 0 0 92 280 -706 856z"/>
+     <path class="fil3" d="M2238 1301l197 600 -1853 609 -8 -27 719 -872 945 -310z"/>
+     <path class="fil2" d="M1958 448l268 815 -924 304 -91 -277 0 0 -75 -227 298 -443 524 -172z"/>
+     <path class="fil2" d="M1747 153l103 -34 95 291 -475 156 277 -413z"/>
+     <path class="fil4" d="M926 423l760 -250 -277 413 -388 128 -95 -291z"/>
+     <path class="fil2" d="M-3 728l891 -293 195 593 -837 459 -249 -759z"/>
+     <path class="fil2" d="M1034 751l339 -111 -253 376 -86 -265z"/>
+     <path class="fil5" d="M2278 1293l300 776 -2099 796 -8 -30c279,-354 690,-1012 879,-1094 287,-126 674,-191 928,-448z"/>
+    </g>
+   </g>
+  </g>
+  <path class="fil6" d="M537 742l1500 0 0 1500 -1500 0 0 -1500z"/>
+  <g>
+   <path class="fil7" d="M1279 1117l-93 92 -152 -152 -61 -60 93 -93 60 60 153 153z"/>
+   <path class="fil8" d="M1126 964l-92 93 -61 -60 93 -93 60 60z"/>
+   <path class="fil7" d="M1704 1530c23,23 23,60 0,83 -11,11 -27,17 -42,17 -15,0 -30,-6 -41,-17l-308 -308 83 -83 308 308z"/>
+   <path class="fil9" d="M1108 896c13,14 13,36 0,49l0 0 0 0 -93 93 0 0 -226 226 -20 -20c-11,-12 -14,-29 -7,-44l105 -216 140 -139c14,-14 36,-14 49,0l52 51z"/>
+   <path class="fil10" d="M782 1219l107 -219 136 -137c3,-2 5,-2 7,-2 1,0 3,0 6,2l51 52c3,3 3,8 1,11l-112 112 0 0 -189 189 -7 -8z"/>
+   <path class="fil8" d="M1516 1342l-83 83 -76 -76 83 -84 76 77z"/>
+   <path class="fil9" d="M1868 1944c21,21 31,48 31,76 0,28 -11,57 -33,78 -42,40 -110,38 -152,-4l-494 -494c-20,-20 -34,-44 -41,-71l-32 -129c-7,-27 -38,-42 -63,-29l-102 49c-15,7 -32,5 -44,-7l-19 -20 226 -226 92 -92 0 0c14,-14 36,-14 49,0l76 76 120 119c13,14 13,36 0,49l-59 59 -61 60 506 506zm-47 103c17,-17 17,-45 0,-62 -17,-17 -45,-17 -62,0 -17,17 -17,45 0,62 17,17 45,17 62,0z"/>
+   <path class="fil10" d="M1793 2101c-23,0 -44,-9 -60,-25l-495 -495c-16,-16 -28,-36 -33,-58l-33 -129c-8,-32 -36,-54 -69,-54 -11,0 -21,3 -31,7l-109 54 -7 -8 300 -300c2,-2 4,-2 6,-2 1,0 4,0 6,2l195 195c2,3 3,5 3,7 0,1 -1,4 -3,6l-138 137 524 524c16,16 24,36 24,58 0,22 -9,43 -25,59 -15,14 -34,22 -55,22zm-3 -155c-19,0 -36,7 -50,20 -13,14 -20,31 -20,50 0,18 7,36 20,49 14,13 31,21 50,21 18,0 36,-8 49,-21 27,-27 27,-71 0,-98 -13,-14 -31,-21 -49,-21z"/>
+  </g>
+ </g>
+</svg>
