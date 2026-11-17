@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -7,12 +8,14 @@ import '../data/appointments/appointment_repository.dart';
 import '../data/blocked_phones/blocked_phone_repository.dart';
 import '../data/content/business_content_repository.dart';
 import '../data/content/work_notes_repository.dart';
+import '../data/maintenance/maintenance_reminder_repository.dart';
 import '../features/announcements/announcements_screen.dart';
 import '../features/auth/admin_login_screen.dart';
 import '../features/booking/blockoff_time_screen.dart';
 import '../features/booking/booking_calendar_screen.dart';
 import '../features/booking/customer_details_screen.dart';
 import '../features/booking/next_appointment_screen.dart';
+import '../features/maintenance/maintenance_screen.dart';
 import '../features/review/review_booking_details_screen.dart';
 import '../features/review/review_bookings_screen.dart';
 import '../features/service_area/service_area_map.dart';
@@ -26,12 +29,20 @@ const _companyWebsiteUrl = 'https://gta-gas.ca';
 const _companyWebsiteLabel = 'gta-gas.ca';
 const _eulaAssetPath = 'assets/legal/eula.txt';
 
+/// Whether [error] means the user dismissed the provider sign-in sheet rather
+/// than the sign-in itself failing.
+bool _isCancelledSignIn(FirebaseAuthException error) {
+  final code = error.code.toLowerCase();
+  return code.contains('cancel') || code == 'popup-closed-by-user';
+}
+
 enum _ShellMenuAction {
   adminLogin,
   adminLogout,
   review,
   blockOff,
   workNotes,
+  maintenance,
   eula,
   info,
 }
@@ -50,6 +61,7 @@ class BookServiceShell extends StatefulWidget {
     required this.blockedPhoneRepository,
     required this.businessContentRepository,
     required this.workNotesRepository,
+    required this.maintenanceRepository,
     required this.isLeftHanded,
     required this.onToggleHandedness,
     required this.onToggleTheme,
@@ -62,6 +74,7 @@ class BookServiceShell extends StatefulWidget {
   final BlockedPhoneRepository blockedPhoneRepository;
   final BusinessContentRepository businessContentRepository;
   final WorkNotesRepository workNotesRepository;
+  final MaintenanceReminderRepository maintenanceRepository;
   final bool isLeftHanded;
   final VoidCallback onToggleHandedness;
   final ValueChanged<bool> onToggleTheme;
@@ -87,6 +100,7 @@ class _BookServiceShellState extends State<BookServiceShell> {
   _SharedQuery<List<BlockedOffTime>>? _blockedOffTimesQuery;
   _SharedQuery<List<BookedSlot>>? _bookedSlotsQuery;
   bool _showWorkNotes = false;
+  bool _showMaintenanceScreen = false;
   BookTabStep _bookingStep = BookTabStep.serviceArea;
 
   Stream<List<BlockedOffTime>> get _blockedOffTimes => _blockedOffTimesQuery ??=
@@ -115,6 +129,7 @@ class _BookServiceShellState extends State<BookServiceShell> {
       _ShellMenuAction.review => localizations.review,
       _ShellMenuAction.blockOff => localizations.blockOff,
       _ShellMenuAction.workNotes => localizations.workNotes,
+      _ShellMenuAction.maintenance => localizations.maintenance,
       _ShellMenuAction.eula => localizations.eula,
       _ShellMenuAction.info => localizations.info,
     };
@@ -127,6 +142,7 @@ class _BookServiceShellState extends State<BookServiceShell> {
       _ShellMenuAction.review => Icons.event_note_outlined,
       _ShellMenuAction.blockOff => Icons.event_busy_outlined,
       _ShellMenuAction.workNotes => Icons.work_outline,
+      _ShellMenuAction.maintenance => Icons.home_repair_service_outlined,
       _ShellMenuAction.eula => Icons.description_outlined,
       _ShellMenuAction.info => Icons.info_outline,
     };
@@ -284,6 +300,7 @@ class _BookServiceShellState extends State<BookServiceShell> {
         _ShellMenuAction.review,
         _ShellMenuAction.blockOff,
         _ShellMenuAction.workNotes,
+        _ShellMenuAction.maintenance,
       ],
     ];
 
@@ -310,6 +327,7 @@ class _BookServiceShellState extends State<BookServiceShell> {
                           _showReviewScreen = false;
                           _showReviewDetailsScreen = false;
                           _showWorkNotes = false;
+                          _showMaintenanceScreen = false;
                           _reviewDate = null;
                         });
                         _returnToLanding();
@@ -327,6 +345,7 @@ class _BookServiceShellState extends State<BookServiceShell> {
                     _showReviewDetailsScreen = false;
                     _showBlockoffScreen = false;
                     _showWorkNotes = false;
+                    _showMaintenanceScreen = false;
                     _showReviewScreen = true;
                   });
                 } else if (action == _ShellMenuAction.blockOff) {
@@ -334,6 +353,7 @@ class _BookServiceShellState extends State<BookServiceShell> {
                     _showReviewDetailsScreen = false;
                     _showReviewScreen = false;
                     _showWorkNotes = false;
+                    _showMaintenanceScreen = false;
                     _showBlockoffScreen = true;
                   });
                 } else if (action == _ShellMenuAction.workNotes) {
@@ -341,7 +361,16 @@ class _BookServiceShellState extends State<BookServiceShell> {
                     _showReviewDetailsScreen = false;
                     _showReviewScreen = false;
                     _showBlockoffScreen = false;
+                    _showMaintenanceScreen = false;
                     _showWorkNotes = true;
+                  });
+                } else if (action == _ShellMenuAction.maintenance) {
+                  setState(() {
+                    _showReviewDetailsScreen = false;
+                    _showReviewScreen = false;
+                    _showBlockoffScreen = false;
+                    _showWorkNotes = false;
+                    _showMaintenanceScreen = true;
                   });
                 } else if (action == _ShellMenuAction.eula) {
                   _showEulaDialog(localizations);
@@ -416,6 +445,14 @@ class _BookServiceShellState extends State<BookServiceShell> {
         icon: const Icon(Icons.arrow_back),
       );
     }
+    if (_showMaintenanceScreen) {
+      return IconButton(
+        key: const ValueKey('maintenance-back'),
+        tooltip: localizations.back,
+        onPressed: _leaveMaintenanceScreen,
+        icon: const Icon(Icons.arrow_back),
+      );
+    }
     if (_showReviewDetailsScreen) {
       return IconButton(
         key: const ValueKey('review-details-back'),
@@ -482,6 +519,8 @@ class _BookServiceShellState extends State<BookServiceShell> {
         ? localizations.adminLoginMenu
         : _showWorkNotes
         ? localizations.workNotes
+        : _showMaintenanceScreen
+        ? localizations.maintenance
         : _showBlockoffScreen
         ? localizations.blockOffTitle
         : _showReviewDetailsScreen || _showReviewScreen
@@ -497,6 +536,7 @@ class _BookServiceShellState extends State<BookServiceShell> {
     final onLandingScreen =
         !_showAdminLogin &&
         !_showWorkNotes &&
+        !_showMaintenanceScreen &&
         !_showBlockoffScreen &&
         !_showReviewScreen &&
         !_showReviewDetailsScreen &&
@@ -542,6 +582,8 @@ class _BookServiceShellState extends State<BookServiceShell> {
             )
           : _showWorkNotes
           ? WorkNotesScreen(repository: widget.workNotesRepository)
+          : _showMaintenanceScreen
+          ? MaintenanceScreen(repository: widget.maintenanceRepository)
           : _showReviewDetailsScreen
           ? ReviewBookingDetailsScreen(
               date: _reviewDate ?? DateUtils.dateOnly(DateTime.now()),
@@ -625,6 +667,7 @@ class _BookServiceShellState extends State<BookServiceShell> {
     final overlayVisible =
         _showAdminLogin ||
         _showWorkNotes ||
+        _showMaintenanceScreen ||
         _showReviewScreen ||
         _showReviewDetailsScreen ||
         _showBlockoffScreen;
@@ -643,6 +686,7 @@ class _BookServiceShellState extends State<BookServiceShell> {
         _reviewDate = null;
         _showBlockoffScreen = false;
         _showWorkNotes = false;
+        _showMaintenanceScreen = false;
         _showAdminLogin = false;
       }),
       destinations: [
@@ -718,6 +762,10 @@ class _BookServiceShellState extends State<BookServiceShell> {
 
   void _leaveWorkNotes() {
     setState(() => _showWorkNotes = false);
+  }
+
+  void _leaveMaintenanceScreen() {
+    setState(() => _showMaintenanceScreen = false);
   }
 
   void _leaveReviewDetailsScreen() {
@@ -943,17 +991,27 @@ class _LoginTabScreenState extends State<LoginTabScreen> {
       if (mounted && !widget.isAuthenticated) {
         widget.onSignInComplete();
       }
-    } catch (_) {
-      if (mounted) {
-        final localizations = AppLocalizations.of(context)!;
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(localizations.signInFailed)));
+    } on FirebaseAuthException catch (error) {
+      // Backing out of the provider sheet is not a sign-in failure.
+      if (!_isCancelledSignIn(error)) {
+        _showSignInFailed();
       }
+    } catch (_) {
+      _showSignInFailed();
     } finally {
       if (mounted) {
         setState(() => _isSigningIn = false);
       }
     }
+  }
+
+  void _showSignInFailed() {
+    if (!mounted) {
+      return;
+    }
+    final localizations = AppLocalizations.of(context)!;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(localizations.signInFailed)));
   }
 
   Future<void> _signOut() async {
@@ -964,11 +1022,7 @@ class _LoginTabScreenState extends State<LoginTabScreen> {
         widget.onSignOutComplete();
       }
     } catch (_) {
-      if (mounted) {
-        final localizations = AppLocalizations.of(context)!;
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(localizations.signInFailed)));
-      }
+      _showSignInFailed();
     } finally {
       if (mounted) {
         setState(() => _isSigningIn = false);
@@ -1042,6 +1096,29 @@ class _LoginTabScreenState extends State<LoginTabScreen> {
                       _isSigningIn
                           ? localizations.signingIn
                           : localizations.loginWithGoogle,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    key: const ValueKey('sign-in-apple'),
+                    onPressed: _isSigningIn
+                        ? null
+                        : () => _runAuthOperation(
+                            widget.authGateway.signInWithApple,
+                          ),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    icon: _isSigningIn
+                        ? const SizedBox.square(
+                            dimension: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.apple),
+                    label: Text(
+                      _isSigningIn
+                          ? localizations.signingIn
+                          : localizations.loginWithApple,
                     ),
                   ),
                   const SizedBox(height: 12),

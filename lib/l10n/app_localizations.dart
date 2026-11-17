@@ -898,6 +898,12 @@ abstract class AppLocalizations {
   /// **'Sign in with Google'**
   String get loginWithGoogle;
 
+  /// No description provided for @loginWithApple.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Apple'**
+  String get loginWithApple;
+
   /// No description provided for @loginWithFacebook.
   ///
   /// In en, this message translates to:
@@ -1035,6 +1041,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'We are updating our service schedule. Please check here for the latest availability.'**
   String get announcementMessage;
+
+  /// No description provided for @maintenance.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance'**
+  String get maintenance;
+
+  /// No description provided for @maintenanceEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No maintenance reminders are due in the next {days} {days, plural, =1{day} other{days}}.'**
+  String maintenanceEmpty(int days);
+
+  /// No description provided for @maintenanceLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the maintenance reminders. Try again.'**
+  String get maintenanceLoadFailed;
+
+  /// No description provided for @maintenanceGenerateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not create the reminders for this window. Try again.'**
+  String get maintenanceGenerateFailed;
+
+  /// No description provided for @maintenanceDueOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Due {date}'**
+  String maintenanceDueOn(String date);
+
+  /// No description provided for @maintenanceOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get maintenanceOverdue;
+
+  /// No description provided for @maintenanceOverdueSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue since {date}'**
+  String maintenanceOverdueSince(String date);
+
+  /// No description provided for @maintenanceForCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · {phone}'**
+  String maintenanceForCustomer(String name, String phone);
+
+  /// No description provided for @maintenanceSendSms.
+  ///
+  /// In en, this message translates to:
+  /// **'Send SMS'**
+  String get maintenanceSendSms;
+
+  /// No description provided for @maintenanceSmsOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'The Messages app opened with the reminder filled in.'**
+  String get maintenanceSmsOpened;
+
+  /// No description provided for @maintenanceSmsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This device could not open the Messages app.'**
+  String get maintenanceSmsUnavailable;
+
+  /// No description provided for @maintenanceEditMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit message'**
+  String get maintenanceEditMessage;
+
+  /// No description provided for @maintenanceMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance message'**
+  String get maintenanceMessage;
+
+  /// No description provided for @maintenanceMessageSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Message saved.'**
+  String get maintenanceMessageSaved;
+
+  /// No description provided for @maintenanceActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update the reminder. Try again.'**
+  String get maintenanceActionFailed;
+
+  /// No description provided for @maintenanceSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get maintenanceSkip;
+
+  /// No description provided for @maintenanceSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder skipped until its next date.'**
+  String get maintenanceSkipped;
+
+  /// No description provided for @maintenanceStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get maintenanceStop;
+
+  /// No description provided for @maintenanceStopPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop these reminders for this customer? No further maintenance reminders will be created for this service.'**
+  String get maintenanceStopPrompt;
+
+  /// No description provided for @maintenanceStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders stopped for this service.'**
+  String get maintenanceStopped;
 
   /// No description provided for @loginComingSoon.
   ///

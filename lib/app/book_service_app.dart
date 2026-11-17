@@ -7,6 +7,7 @@ import '../data/appointments/appointment_repository.dart';
 import '../data/blocked_phones/blocked_phone_repository.dart';
 import '../data/content/business_content_repository.dart';
 import '../data/content/work_notes_repository.dart';
+import '../data/maintenance/maintenance_reminder_repository.dart';
 import '../data/user/user_settings_repository.dart';
 import '../l10n/app_localizations.dart';
 import '../services/auth_gateway.dart';
@@ -24,6 +25,7 @@ class BookServiceApp extends StatefulWidget {
     required this.blockedPhoneRepository,
     required this.businessContentRepository,
     required this.workNotesRepository,
+    required this.maintenanceRepository,
     required this.userSettingsRepository,
   });
 
@@ -32,6 +34,7 @@ class BookServiceApp extends StatefulWidget {
   final BlockedPhoneRepository blockedPhoneRepository;
   final BusinessContentRepository businessContentRepository;
   final WorkNotesRepository workNotesRepository;
+  final MaintenanceReminderRepository maintenanceRepository;
   final UserSettingsRepository userSettingsRepository;
 
   @override
@@ -172,6 +175,7 @@ class _BookServiceAppState extends State<BookServiceApp> {
         blockedPhoneRepository: widget.blockedPhoneRepository,
         businessContentRepository: widget.businessContentRepository,
         workNotesRepository: widget.workNotesRepository,
+        maintenanceRepository: widget.maintenanceRepository,
         isLeftHanded: _isLeftHanded,
         onToggleHandedness: _toggleHandedness,
         onToggleTheme: _toggleTheme,

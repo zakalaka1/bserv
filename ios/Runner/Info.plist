@@ -26,6 +26,11 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>tel</string>
+		<string>sms</string>
+	</array>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Select an issue photo to attach to your booking request.</string>
 	<key>UIApplicationSceneManifest</key>

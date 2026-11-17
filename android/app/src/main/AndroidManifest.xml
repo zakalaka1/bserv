@@ -68,5 +68,12 @@
             <action android:name="android.intent.action.DIAL"/>
             <data android:scheme="tel"/>
         </intent>
+        <!-- Package visibility (Android 11+) for the `sms:` link the admin
+             Maintenance screen opens with url_launcher, so canLaunchUrl can
+             resolve the Messages app before the reminder is handed to it. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="sms"/>
+        </intent>
     </queries>
 </manifest>

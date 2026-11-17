@@ -89,11 +89,36 @@ sign-in in this setup is for local development only. To run against the real
 project, build with `--dart-define=USE_FIREBASE_EMULATOR=false` and enable the
 providers in Firebase Authentication; provider secrets are never committed.
 
-The customer sign-in sheet offers Google and Facebook; the admin screen uses
-Email/Password. The deployed project therefore needs Google and Facebook enabled
-under Authentication, sign-in method, before a customer can sign in at all: every
-rule requires `request.auth != null`, so an unauthenticated client cannot even
-read the service list. Email/Password alone is not enough for customers.
+The customer sign-in sheet offers Google, Apple, and Facebook; the admin screen
+uses Email/Password. The deployed project therefore needs all three providers
+enabled under Authentication, sign-in method, before a customer can sign in at
+all: every rule requires `request.auth != null`, so an unauthenticated client
+cannot even read the service list. Email/Password alone is not enough for
+customers.
+
+### Provider sign-in setup
+
+Google is fully wired. The other two are wired in this repository but still need
+per-project credentials outside it:
+
+- **Apple** — `AppleAuthProvider` on iOS, with `ios/Runner/Runner.entitlements`
+  (`com.apple.developer.applesignin`) and `CODE_SIGN_ENTITLEMENTS` on the Runner
+  target. Remaining work: enable the "Sign in with Apple" capability on the App
+  ID `com.gtagas.bserv` in the Apple Developer portal (paid program membership
+  required), refresh the provisioning profile, and enable **Apple** in Firebase
+  Authentication.
+- **Facebook** — the app signs in with `flutter_facebook_auth` and exchanges the
+  access token through `FacebookAuthProvider.credential(...)`. Remaining work:
+  create the Meta app for `com.gtagas.bserv`, then add its App ID and client
+  token to `android/app/src/main/res/values/strings.xml` (`facebook_app_id`,
+  `facebook_client_token`) and the `com.facebook.sdk.ApplicationId` /
+  `com.facebook.sdk.ClientToken` meta-data plus the `FacebookActivity` entry in
+  `AndroidManifest.xml`; add `FacebookAppID`, `FacebookClientToken`,
+  `FacebookDisplayName`, and the `fb<APP_ID>` `CFBundleURLTypes` scheme to
+  `ios/Runner/Info.plist`; register the upload certificate fingerprints (below)
+  in the Meta dashboard; and enable **Facebook** in Firebase Authentication.
+- **Web** keeps Firebase's own popup flow for Apple and Facebook, so it only
+  needs the providers enabled in Firebase Authentication.
 
 Deploy the security rules before using the real project. The app reads each
 customer's own appointments with a single `userId` equality filter and picks the
@@ -343,6 +368,54 @@ not overwritten), and completing or blocking off leaves it alone. Firestore
 Rules let a customer create the guard for their own appointment and an admin
 create it for any appointment - which is what reviving a cancellation needs -
 while an existing guard can only be deleted, never edited.
+
+### Maintenance Calendar
+
+The admin overflow menu's **Maintenance** item lists follow-up reminders for
+completed services, so an installed furnace, boiler, or air conditioner comes
+back around for its annual service without anyone watching the calendar.
+
+`MaintenanceCalendar` in `lib/app/app_config.dart` holds the rules, keyed by the
+`storageValue` of a `ServiceCatalog.serviceTypes` entry. A service type with no
+entry never creates a reminder, which is right for repairs. A rule has a stable
+`id`, a `label` for the screen, an SMS `message` (with `{customerName}` filled
+in when the reminder is created), and a repeat: `OnceAfterDays`, `EveryDays`, or
+`YearlyInMonth`. `YearlyInMonth` keeps the completion day, clamped to the end of
+shorter months, so a boiler installed on 15 February is reminded every 15
+October.
+
+Reminders are generated lazily the first time the admin opens the screen: it
+reads the `completed` appointments and creates one `maintenanceReminders/{appointmentId}__{ruleId}`
+document per appointment and rule whose next occurrence falls inside
+`MaintenanceCalendar.lookAheadDays` (60 days by default, so the screen stays
+short). Generation only looks forward, so an occurrence that has already been
+missed is skipped rather than shown late. Reminders that age into the current
+window are created on the next visit, and overdue reminders stay listed until
+they are acted on. The screen shows reminders due inside the window plus any
+overdue ones, sorted by due date.
+
+Each card offers four actions:
+
+- **Send SMS** opens the Messages app with the body pre-filled through an `sms:`
+  URI (`?body=` on Android, `&body=` on iOS) and marks the reminder sent. No new
+  package is needed; it uses `url_launcher` like the phone dialer.
+- **Edit** saves the admin's wording, which is reused for every later
+  occurrence.
+- **Skip** leaves the current occurrence alone and rolls the reminder to its
+  next date; a one-time reminder is stopped instead.
+- **Stop** ends the recurrence for that appointment without deleting the
+  document, so the stored wording survives.
+
+The reminder fields are `appointmentId`, `ruleId`, `ruleLabel`, `customerName`,
+`phone`, `serviceType`, `completedOn`, `dueOn`, `message`, `stopped`,
+`createdAt`, and `createdBy`; acting on one also writes `lastAction` and
+`lastActionAt`. Firestore Rules make the collection admin-only and allow updates
+to the message, due date, stopped flag, and action fields only, so a client
+cannot rewrite the customer or appointment a reminder belongs to. Deploy with
+`firebase deploy --only firestore:rules --project bserv-512916`. The Emulator
+Suite only reads `firestore.rules` when it starts, so restart
+`firebase emulators:start` after editing them; a stale emulator still has no
+`maintenanceReminders` rules, and every read there is denied.
 
 ### Handedness and Theme
 

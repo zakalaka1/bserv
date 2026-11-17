@@ -4,8 +4,10 @@ import 'package:bserv/data/appointments/appointment_repository.dart';
 import 'package:bserv/data/blocked_phones/blocked_phone_repository.dart';
 import 'package:bserv/data/content/business_content_repository.dart';
 import 'package:bserv/data/content/work_notes_repository.dart';
+import 'package:bserv/data/maintenance/maintenance_reminder_repository.dart';
 import 'package:bserv/data/user/user_settings_repository.dart';
 import 'package:bserv/services/auth_gateway.dart';
+import 'package:bserv/services/maintenance_sms.dart';
 import 'package:bserv/services/phone_dialer.dart';
 import 'package:bserv/services/url_launcher_service.dart';
 import 'package:flutter/material.dart';
@@ -29,6 +31,7 @@ class _TestAuthGateway implements AuthGateway {
     bool startAsAdmin = false,
     bool startAsAuthenticated = false,
     this.adminSignInError,
+    this.providerSignInError,
     String? userId,
   }) : userId = userId ?? _testUserId,
        _state = AuthState(
@@ -41,6 +44,7 @@ class _TestAuthGateway implements AuthGateway {
 
   final bool adminClaim;
   final Object? adminSignInError;
+  final Object? providerSignInError;
   final String userId;
   AuthState _state;
   final _authStateController = StreamController<AuthState>.broadcast();
@@ -52,10 +56,20 @@ class _TestAuthGateway implements AuthGateway {
   Stream<AuthState> get authStateChanges => _authStateController.stream;
 
   @override
-  Future<void> signInWithGoogle() async => _setAuthenticated(true);
+  Future<void> signInWithGoogle() async => _providerSignIn();
 
   @override
-  Future<void> signInWithFacebook() async => _setAuthenticated(true);
+  Future<void> signInWithApple() async => _providerSignIn();
+
+  @override
+  Future<void> signInWithFacebook() async => _providerSignIn();
+
+  Future<void> _providerSignIn() async {
+    if (providerSignInError case final error?) {
+      throw error;
+    }
+    await _setAuthenticated(true);
+  }
 
   @override
   Future<bool> signInAsAdmin({
@@ -330,16 +344,78 @@ class _TestBlockedPhoneRepository implements BlockedPhoneRepository {
   Future<void> dispose() => _controller.close();
 }
 
+class _TestMaintenanceReminderRepository
+    implements MaintenanceReminderRepository {
+  _TestMaintenanceReminderRepository({
+    List<MaintenanceReminder> reminders = const [],
+    this.syncError,
+    this.actionError,
+  }) : _reminders = [...reminders];
+
+  final List<MaintenanceReminder> _reminders;
+  final Object? syncError;
+  final Object? actionError;
+  final _controller = StreamController<List<MaintenanceReminder>>.broadcast();
+  final syncs = <({DateTime today, int lookAheadDays})>[];
+  final messageUpdates = <({String reminderId, String message})>[];
+  final sent = <String>[];
+  final skipped = <String>[];
+  final stopped = <String>[];
+
+  @override
+  Stream<List<MaintenanceReminder>> watchReminders() async* {
+    yield List.of(_reminders);
+    yield* _controller.stream;
+  }
+
+  @override
+  Future<void> syncReminders({
+    required DateTime today,
+    required int lookAheadDays,
+  }) async {
+    syncs.add((today: today, lookAheadDays: lookAheadDays));
+    if (syncError case final error?) throw error;
+  }
+
+  @override
+  Future<void> updateMessage(String reminderId, String message) async {
+    if (actionError case final error?) throw error;
+    messageUpdates.add((reminderId: reminderId, message: message));
+  }
+
+  @override
+  Future<void> markSent(String reminderId) async {
+    if (actionError case final error?) throw error;
+    sent.add(reminderId);
+  }
+
+  @override
+  Future<void> skip(String reminderId) async {
+    if (actionError case final error?) throw error;
+    skipped.add(reminderId);
+  }
+
+  @override
+  Future<void> stop(String reminderId) async {
+    if (actionError case final error?) throw error;
+    stopped.add(reminderId);
+  }
+
+  Future<void> dispose() => _controller.close();
+}
+
 Future<_TestAuthGateway> _pumpApp(
   WidgetTester tester, {
   bool adminClaim = false,
   bool startAsAdmin = false,
   bool startAsAuthenticated = false,
   Object? adminSignInError,
+  Object? providerSignInError,
   AppointmentRepository? appointmentRepository,
   BlockedPhoneRepository? blockedPhoneRepository,
   BusinessContentRepository? businessContentRepository,
   WorkNotesRepository? workNotesRepository,
+  MaintenanceReminderRepository? maintenanceReminderRepository,
   UserSettingsRepository? userSettingsRepository,
 }) async {
   final authGateway = _TestAuthGateway(
@@ -347,6 +423,7 @@ Future<_TestAuthGateway> _pumpApp(
     startAsAdmin: startAsAdmin,
     startAsAuthenticated: startAsAuthenticated,
     adminSignInError: adminSignInError,
+    providerSignInError: providerSignInError,
   );
   addTearDown(authGateway.dispose);
   final contentRepository =
@@ -360,6 +437,12 @@ Future<_TestAuthGateway> _pumpApp(
   }
   final notesRepository = workNotesRepository ?? _TestWorkNotesRepository();
   if (notesRepository case final _TestWorkNotesRepository repository) {
+    addTearDown(repository.dispose);
+  }
+  final maintenanceRepository =
+      maintenanceReminderRepository ?? _TestMaintenanceReminderRepository();
+  if (maintenanceRepository
+      case final _TestMaintenanceReminderRepository repository) {
     addTearDown(repository.dispose);
   }
   final settingsRepository =
@@ -376,6 +459,7 @@ Future<_TestAuthGateway> _pumpApp(
       blockedPhoneRepository: blockedPhones,
       businessContentRepository: contentRepository,
       workNotesRepository: notesRepository,
+      maintenanceRepository: maintenanceRepository,
       userSettingsRepository: settingsRepository,
     ),
   );
@@ -404,6 +488,35 @@ DateTime _nextNonWorkingDate(DateTime from) {
     date = DateUtils.addDaysToDate(date, 1);
   }
   return date;
+}
+
+/// A date-only day [days] away from today, for the maintenance-window tests.
+DateTime _maintenanceDaysFromToday(int days) =>
+    DateUtils.addDaysToDate(DateUtils.dateOnly(DateTime.now()), days);
+
+/// A stored reminder with the fields the maintenance screen reads.
+MaintenanceReminder _maintenanceReminder({
+  required String id,
+  required DateTime dueOn,
+  String ruleLabel = 'Annual boiler service',
+  String customerName = 'Jordan Customer',
+  String phone = '416-555-0182',
+  String message = 'Time for your annual boiler service.',
+  bool stopped = false,
+}) {
+  return MaintenanceReminder(
+    id: id,
+    appointmentId: 'appointment-$id',
+    ruleId: 'annual-boiler-service',
+    ruleLabel: ruleLabel,
+    customerName: customerName,
+    phone: phone,
+    serviceType: 'boiler install',
+    completedOn: DateUtils.addDaysToDate(dueOn, -245),
+    dueOn: dueOn,
+    message: message,
+    stopped: stopped,
+  );
 }
 
 AppointmentRecord _nextAppointment({
@@ -1288,9 +1401,14 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const ValueKey('sign-in-google')), findsOneWidget);
+    expect(find.byKey(const ValueKey('sign-in-apple')), findsOneWidget);
     expect(find.byKey(const ValueKey('sign-in-facebook')), findsOneWidget);
     expect(
       tester.getSize(find.byKey(const ValueKey('sign-in-google'))).height,
+      greaterThanOrEqualTo(48),
+    );
+    expect(
+      tester.getSize(find.byKey(const ValueKey('sign-in-apple'))).height,
       greaterThanOrEqualTo(48),
     );
     expect(
@@ -1556,6 +1674,73 @@ void main() {
           .label,
       'Sign in',
     );
+  });
+
+  testWidgets('Apple sign-in authenticates the user', (tester) async {
+    await _pumpApp(tester);
+    await tester.tap(find.byKey(const ValueKey('nav-login')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('sign-in-apple')));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .widget<NavigationDestination>(
+            find.byKey(const ValueKey('nav-login')),
+          )
+          .label,
+      'Sign out',
+    );
+    expect(find.byKey(const ValueKey('service-type-dropdown')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('nav-login')));
+    await tester.pumpAndSettle();
+    expect(find.text('You are signed in'), findsOneWidget);
+    expect(find.byKey(const ValueKey('sign-out')), findsOneWidget);
+  });
+
+  testWidgets('Cancelling a provider sign-in stays quiet', (tester) async {
+    await _pumpApp(
+      tester,
+      providerSignInError: FirebaseAuthException(code: 'cancelled'),
+    );
+    await tester.tap(find.byKey(const ValueKey('nav-login')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('sign-in-google')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('We could not sign you in. Please try again.'),
+      findsNothing,
+    );
+    expect(find.byKey(const ValueKey('sign-in-google')), findsOneWidget);
+    expect(
+      tester
+          .widget<NavigationDestination>(
+            find.byKey(const ValueKey('nav-login')),
+          )
+          .label,
+      'Sign in',
+    );
+  });
+
+  testWidgets('A failed provider sign-in reports the error', (tester) async {
+    await _pumpApp(
+      tester,
+      providerSignInError: FirebaseAuthException(code: 'provider-disabled'),
+    );
+    await tester.tap(find.byKey(const ValueKey('nav-login')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('sign-in-google')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('We could not sign you in. Please try again.'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('sign-in-google')), findsOneWidget);
   });
 
   testWidgets('Customer form validates formats and limits free-text fields', (
@@ -2191,6 +2376,10 @@ void main() {
         expect(find.byKey(const ValueKey('menu-item-review')), findsNothing);
         expect(find.byKey(const ValueKey('menu-item-blockOff')), findsNothing);
         expect(find.byKey(const ValueKey('menu-item-workNotes')), findsNothing);
+        expect(
+          find.byKey(const ValueKey('menu-item-maintenance')),
+          findsNothing,
+        );
 
         await tester.tap(find.byKey(const ValueKey('menu-item-info')));
         await tester.pumpAndSettle();
@@ -2263,6 +2452,7 @@ void main() {
     expect(find.byKey(const ValueKey('menu-item-review')), findsOneWidget);
     expect(find.byKey(const ValueKey('menu-item-blockOff')), findsOneWidget);
     expect(find.byKey(const ValueKey('menu-item-workNotes')), findsOneWidget);
+    expect(find.byKey(const ValueKey('menu-item-maintenance')), findsOneWidget);
     expect(find.byKey(const ValueKey('menu-item-eula')), findsOneWidget);
     expect(find.byKey(const ValueKey('menu-item-info')), findsOneWidget);
   });
@@ -3930,6 +4120,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('menu-item-review')), findsOneWidget);
     expect(find.byKey(const ValueKey('menu-item-blockOff')), findsOneWidget);
+    expect(find.byKey(const ValueKey('menu-item-maintenance')), findsOneWidget);
   });
 
   testWidgets('Service area screen offers the type-of-service dropdown', (
@@ -4109,6 +4300,303 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('work-notes-card')), findsNothing);
     expect(find.byKey(const ValueKey('service-type-dropdown')), findsOneWidget);
+  });
+
+  testWidgets('Admin Maintenance lists only reminders inside the window', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final maintenanceRepository = _TestMaintenanceReminderRepository(
+      reminders: [
+        _maintenanceReminder(
+          id: 'boiler-1',
+          dueOn: _maintenanceDaysFromToday(10),
+        ),
+        _maintenanceReminder(
+          id: 'furnace-1',
+          dueOn: _maintenanceDaysFromToday(-3),
+          ruleLabel: 'Annual furnace service',
+          customerName: 'Alex Furnace',
+        ),
+        // Beyond the look-ahead window.
+        _maintenanceReminder(
+          id: 'ac-1',
+          dueOn: _maintenanceDaysFromToday(
+            MaintenanceCalendar.lookAheadDays + 1,
+          ),
+          ruleLabel: 'Annual air-conditioner service',
+        ),
+        // Stopped reminders stay stored but never show.
+        _maintenanceReminder(
+          id: 'stopped-1',
+          dueOn: _maintenanceDaysFromToday(5),
+          stopped: true,
+        ),
+      ],
+    );
+    await _pumpApp(
+      tester,
+      startAsAdmin: true,
+      maintenanceReminderRepository: maintenanceRepository,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('overflow-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('menu-item-maintenance')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('Maintenance'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('maintenance-back')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('maintenance-reminder-boiler-1')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('maintenance-reminder-furnace-1')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('maintenance-reminder-ac-1')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('maintenance-reminder-stopped-1')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('maintenance-overdue-furnace-1')),
+      findsOneWidget,
+    );
+    expect(
+      maintenanceRepository.syncs.single.lookAheadDays,
+      MaintenanceCalendar.lookAheadDays,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('maintenance-back')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('service-type-dropdown')), findsOneWidget);
+  });
+
+  testWidgets('Sending a reminder fills in an SMS and marks it sent', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final opened = <Uri>[];
+    debugSmsLauncherOverride = (uri) async {
+      opened.add(uri);
+      return true;
+    };
+    addTearDown(() => debugSmsLauncherOverride = null);
+
+    final maintenanceRepository = _TestMaintenanceReminderRepository(
+      reminders: [
+        _maintenanceReminder(
+          id: 'boiler-1',
+          dueOn: _maintenanceDaysFromToday(10),
+        ),
+      ],
+    );
+    await _pumpApp(
+      tester,
+      startAsAdmin: true,
+      maintenanceReminderRepository: maintenanceRepository,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('overflow-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('menu-item-maintenance')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('maintenance-send-boiler-1')));
+    await tester.pumpAndSettle();
+
+    expect(opened, hasLength(1));
+    expect(opened.single.scheme, 'sms');
+    expect(opened.single.path, '4165550182');
+    expect(
+      opened.single.queryParameters['body'],
+      'Time for your annual boiler service.',
+    );
+    expect(maintenanceRepository.sent, ['boiler-1']);
+    expect(
+      find.text('The Messages app opened with the reminder filled in.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('A maintenance message can be edited before sending', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final maintenanceRepository = _TestMaintenanceReminderRepository(
+      reminders: [
+        _maintenanceReminder(
+          id: 'boiler-1',
+          dueOn: _maintenanceDaysFromToday(10),
+        ),
+      ],
+    );
+    await _pumpApp(
+      tester,
+      startAsAdmin: true,
+      maintenanceReminderRepository: maintenanceRepository,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('overflow-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('menu-item-maintenance')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('maintenance-edit-boiler-1')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('maintenance-message-field')),
+      'Please book your boiler service.',
+    );
+    await tester.tap(find.byKey(const ValueKey('save-maintenance-message')));
+    await tester.pumpAndSettle();
+
+    expect(maintenanceRepository.messageUpdates, [
+      (reminderId: 'boiler-1', message: 'Please book your boiler service.'),
+    ]);
+    expect(find.text('Message saved.'), findsOneWidget);
+  });
+
+  testWidgets('Skipping and stopping a reminder are separate actions', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final maintenanceRepository = _TestMaintenanceReminderRepository(
+      reminders: [
+        _maintenanceReminder(
+          id: 'boiler-1',
+          dueOn: _maintenanceDaysFromToday(10),
+        ),
+      ],
+    );
+    await _pumpApp(
+      tester,
+      startAsAdmin: true,
+      maintenanceReminderRepository: maintenanceRepository,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('overflow-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('menu-item-maintenance')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('maintenance-skip-boiler-1')));
+    await tester.pumpAndSettle();
+    expect(maintenanceRepository.skipped, ['boiler-1']);
+    expect(find.text('Reminder skipped until its next date.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('maintenance-stop-boiler-1')));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('confirm-stop-maintenance')));
+    await tester.pumpAndSettle();
+    expect(maintenanceRepository.stopped, ['boiler-1']);
+    expect(find.text('Reminders stopped for this service.'), findsOneWidget);
+  });
+
+  testWidgets('Maintenance explains an empty calendar', (tester) async {
+    await _pumpApp(tester, startAsAdmin: true);
+
+    await tester.tap(find.byKey(const ValueKey('overflow-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('menu-item-maintenance')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'No maintenance reminders are due in the next '
+        '${MaintenanceCalendar.lookAheadDays} days.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Maintenance reports a failed generation', (tester) async {
+    final maintenanceRepository = _TestMaintenanceReminderRepository(
+      syncError: StateError('offline'),
+    );
+    await _pumpApp(
+      tester,
+      startAsAdmin: true,
+      maintenanceReminderRepository: maintenanceRepository,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('overflow-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('menu-item-maintenance')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Could not create the reminders for this window. Try again.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Maintenance reports a failed update and keeps the reminder', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final maintenanceRepository = _TestMaintenanceReminderRepository(
+      reminders: [
+        _maintenanceReminder(
+          id: 'boiler-1',
+          dueOn: _maintenanceDaysFromToday(10),
+        ),
+      ],
+      actionError: StateError('offline'),
+    );
+    await _pumpApp(
+      tester,
+      startAsAdmin: true,
+      maintenanceReminderRepository: maintenanceRepository,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('overflow-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('menu-item-maintenance')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('maintenance-skip-boiler-1')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Could not update the reminder. Try again.'),
+      findsOneWidget,
+    );
+    expect(maintenanceRepository.skipped, isEmpty);
+    expect(
+      find.byKey(const ValueKey('maintenance-reminder-boiler-1')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('landing app bar shows the company logo for the current theme', (

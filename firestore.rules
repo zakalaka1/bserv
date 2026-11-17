@@ -51,6 +51,59 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Admin-only maintenance reminders created for completed services. The
+    // admin edits the pre-filled message, sends it as an SMS, or skips it;
+    // skipping rolls the due date forward instead of deleting the document.
+    match /maintenanceReminders/{reminderId} {
+      allow get, list: if isAdmin();
+
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasAll([
+          'appointmentId', 'ruleId', 'ruleLabel', 'customerName', 'phone',
+          'serviceType', 'completedOn', 'dueOn', 'message', 'stopped',
+          'createdAt', 'createdBy'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'appointmentId', 'ruleId', 'ruleLabel', 'customerName', 'phone',
+          'serviceType', 'completedOn', 'dueOn', 'message', 'stopped',
+          'createdAt', 'createdBy'
+        ])
+        && request.resource.data.appointmentId is string
+        && request.resource.data.ruleId is string
+        && request.resource.data.ruleLabel is string
+        && request.resource.data.ruleLabel.size() <= 120
+        && request.resource.data.customerName is string
+        && request.resource.data.customerName.size() <= 80
+        && request.resource.data.phone is string
+        && request.resource.data.phone.size() <= 40
+        && request.resource.data.serviceType is string
+        && request.resource.data.completedOn is timestamp
+        && request.resource.data.dueOn is timestamp
+        && request.resource.data.message is string
+        && request.resource.data.message.size() <= 1000
+        && request.resource.data.stopped == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.createdBy == request.auth.uid;
+
+      // Acting on a reminder writes the edited message, the rolled-forward due
+      // date, or the stopped flag, plus the action that caused it.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['message', 'dueOn', 'stopped', 'lastAction', 'lastActionAt'])
+        && request.resource.data.message is string
+        && request.resource.data.message.size() <= 1000
+        && request.resource.data.dueOn is timestamp
+        && request.resource.data.stopped is bool
+        && (!request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['lastAction', 'lastActionAt'])
+          || (request.resource.data.lastAction in [
+              'sent', 'dismissed', 'stopped'
+            ]
+            && request.resource.data.lastActionAt == request.time));
+
+      allow delete: if false;
+    }
+
     // Per-user layout preferences (handedness and light/dark theme). Customers
     // and admins read and write only their own document, and only the two
     // fields the app actually stores.

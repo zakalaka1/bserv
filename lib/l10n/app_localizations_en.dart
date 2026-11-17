@@ -456,6 +456,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginWithGoogle => 'Sign in with Google';
 
   @override
+  String get loginWithApple => 'Sign in with Apple';
+
+  @override
   String get loginWithFacebook => 'Sign in with Facebook';
 
   @override
@@ -528,6 +531,86 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get announcementMessage =>
       'We are updating our service schedule. Please check here for the latest availability.';
+
+  @override
+  String get maintenance => 'Maintenance';
+
+  @override
+  String maintenanceEmpty(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'days',
+      one: 'day',
+    );
+    return 'No maintenance reminders are due in the next $days $_temp0.';
+  }
+
+  @override
+  String get maintenanceLoadFailed =>
+      'Could not load the maintenance reminders. Try again.';
+
+  @override
+  String get maintenanceGenerateFailed =>
+      'Could not create the reminders for this window. Try again.';
+
+  @override
+  String maintenanceDueOn(String date) {
+    return 'Due $date';
+  }
+
+  @override
+  String get maintenanceOverdue => 'Overdue';
+
+  @override
+  String maintenanceOverdueSince(String date) {
+    return 'Overdue since $date';
+  }
+
+  @override
+  String maintenanceForCustomer(String name, String phone) {
+    return '$name · $phone';
+  }
+
+  @override
+  String get maintenanceSendSms => 'Send SMS';
+
+  @override
+  String get maintenanceSmsOpened =>
+      'The Messages app opened with the reminder filled in.';
+
+  @override
+  String get maintenanceSmsUnavailable =>
+      'This device could not open the Messages app.';
+
+  @override
+  String get maintenanceEditMessage => 'Edit message';
+
+  @override
+  String get maintenanceMessage => 'Maintenance message';
+
+  @override
+  String get maintenanceMessageSaved => 'Message saved.';
+
+  @override
+  String get maintenanceActionFailed =>
+      'Could not update the reminder. Try again.';
+
+  @override
+  String get maintenanceSkip => 'Skip';
+
+  @override
+  String get maintenanceSkipped => 'Reminder skipped until its next date.';
+
+  @override
+  String get maintenanceStop => 'Stop';
+
+  @override
+  String get maintenanceStopPrompt =>
+      'Stop these reminders for this customer? No further maintenance reminders will be created for this service.';
+
+  @override
+  String get maintenanceStopped => 'Reminders stopped for this service.';
 
   @override
   String get loginComingSoon => 'Sign in will be available soon.';

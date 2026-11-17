@@ -203,6 +203,7 @@
   "providerSignInOnly": "Use a provider account to continue.",
   "providerDataPrivacy": "We only use the information needed to sign you in; we don't access or store the rest of your provider account.",
   "loginWithGoogle": "Sign in with Google",
+  "loginWithApple": "Sign in with Apple",
   "loginWithFacebook": "Sign in with Facebook",
   "cancel": "Cancel",
   "signedIn": "You are signed in",
@@ -226,5 +227,56 @@
   "announcementDate": "2026-10-02",
   "announcementHeading": "Service update",
   "announcementMessage": "We are updating our service schedule. Please check here for the latest availability.",
+  "maintenance": "Maintenance",
+  "maintenanceEmpty": "No maintenance reminders are due in the next {days} {days, plural, =1{day} other{days}}.",
+  "@maintenanceEmpty": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "maintenanceLoadFailed": "Could not load the maintenance reminders. Try again.",
+  "maintenanceGenerateFailed": "Could not create the reminders for this window. Try again.",
+  "maintenanceDueOn": "Due {date}",
+  "@maintenanceDueOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "maintenanceOverdue": "Overdue",
+  "maintenanceOverdueSince": "Overdue since {date}",
+  "@maintenanceOverdueSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "maintenanceForCustomer": "{name} · {phone}",
+  "@maintenanceForCustomer": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "maintenanceSendSms": "Send SMS",
+  "maintenanceSmsOpened": "The Messages app opened with the reminder filled in.",
+  "maintenanceSmsUnavailable": "This device could not open the Messages app.",
+  "maintenanceEditMessage": "Edit message",
+  "maintenanceMessage": "Maintenance message",
+  "maintenanceMessageSaved": "Message saved.",
+  "maintenanceActionFailed": "Could not update the reminder. Try again.",
+  "maintenanceSkip": "Skip",
+  "maintenanceSkipped": "Reminder skipped until its next date.",
+  "maintenanceStop": "Stop",
+  "maintenanceStopPrompt": "Stop these reminders for this customer? No further maintenance reminders will be created for this service.",
+  "maintenanceStopped": "Reminders stopped for this service.",
   "loginComingSoon": "Sign in will be available soon."
 }

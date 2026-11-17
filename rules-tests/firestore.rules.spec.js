@@ -317,6 +317,131 @@ describe('workNotes', () => {
   });
 });
 
+describe('maintenanceReminders', () => {
+  const path = 'maintenanceReminders/appointment-1__annual-boiler-service';
+
+  function reminderData(overrides = {}) {
+    return {
+      appointmentId: 'appointment-1',
+      ruleId: 'annual-boiler-service',
+      ruleLabel: 'Annual boiler service',
+      customerName: 'Alice Example',
+      phone: '416-555-0182',
+      serviceType: 'boiler install',
+      completedOn: Timestamp.fromDate(new Date('2026-02-15T00:00:00Z')),
+      dueOn: Timestamp.fromDate(new Date('2026-10-15T00:00:00Z')),
+      message: 'Time for your annual boiler service.',
+      stopped: false,
+      createdAt: serverTimestamp(),
+      createdBy: ADMIN_UID,
+      ...overrides,
+    };
+  }
+
+  it('lets an admin create, read and list reminders', async () => {
+    await assertSucceeds(setDoc(doc(adminDb(), path), reminderData()));
+    await assertSucceeds(getDoc(doc(adminDb(), path)));
+    await assertSucceeds(getDocs(collection(adminDb(), 'maintenanceReminders')));
+  });
+
+  it('hides reminders from customers and anonymous users', async () => {
+    await seedDocuments({ [path]: reminderData() });
+
+    await assertFails(getDoc(doc(userDb(), path)));
+    await assertFails(getDocs(collection(userDb(), 'maintenanceReminders')));
+    await assertFails(getDoc(doc(anonDb(), path)));
+    await assertFails(getDocs(collection(anonDb(), 'maintenanceReminders')));
+  });
+
+  it('refuses creation by customers', async () => {
+    await assertFails(setDoc(doc(userDb(), path), reminderData()));
+  });
+
+  it('refuses a reminder created already stopped', async () => {
+    await assertFails(
+      setDoc(doc(adminDb(), path), reminderData({ stopped: true })),
+    );
+  });
+
+  it('refuses unknown fields', async () => {
+    await assertFails(
+      setDoc(doc(adminDb(), path), reminderData({ extra: 'nope' })),
+    );
+  });
+
+  it('refuses messages longer than 1000 characters', async () => {
+    await assertFails(
+      setDoc(doc(adminDb(), path), reminderData({ message: 'n'.repeat(1001) })),
+    );
+  });
+
+  it('lets an admin edit the message', async () => {
+    await seedDocuments({ [path]: reminderData() });
+
+    await assertSucceeds(
+      updateDoc(doc(adminDb(), path), { message: 'Updated reminder.' }),
+    );
+  });
+
+  it('lets an admin roll the due date forward after sending', async () => {
+    await seedDocuments({ [path]: reminderData() });
+
+    await assertSucceeds(
+      updateDoc(doc(adminDb(), path), {
+        dueOn: Timestamp.fromDate(new Date('2027-10-15T00:00:00Z')),
+        stopped: false,
+        lastAction: 'sent',
+        lastActionAt: serverTimestamp(),
+      }),
+    );
+  });
+
+  it('lets an admin stop a reminder', async () => {
+    await seedDocuments({ [path]: reminderData() });
+
+    await assertSucceeds(
+      updateDoc(doc(adminDb(), path), {
+        stopped: true,
+        lastAction: 'stopped',
+        lastActionAt: serverTimestamp(),
+      }),
+    );
+  });
+
+  it('refuses updates from customers', async () => {
+    await seedDocuments({ [path]: reminderData() });
+
+    await assertFails(
+      updateDoc(doc(userDb(), path), { message: 'Mine now.' }),
+    );
+  });
+
+  it('refuses updating fields the reminder does not own', async () => {
+    await seedDocuments({ [path]: reminderData() });
+
+    await assertFails(
+      updateDoc(doc(adminDb(), path), { phone: '416-555-9999' }),
+    );
+  });
+
+  it('refuses an unknown last action', async () => {
+    await seedDocuments({ [path]: reminderData() });
+
+    await assertFails(
+      updateDoc(doc(adminDb(), path), {
+        lastAction: 'archived',
+        lastActionAt: serverTimestamp(),
+      }),
+    );
+  });
+
+  it('refuses deletes, even for an admin', async () => {
+    await seedDocuments({ [path]: reminderData() });
+
+    await assertFails(deleteDoc(doc(adminDb(), path)));
+  });
+});
+
 describe('appointments', () => {
   describe('booking', () => {
     it('lets a customer book a free slot', async () => {

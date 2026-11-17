@@ -25,6 +25,8 @@ abstract interface class AuthGateway {
 
   Future<void> signInWithGoogle();
 
+  Future<void> signInWithApple();
+
   Future<void> signInWithFacebook();
 
   Future<bool> signInAsAdmin({required String email, required String password});

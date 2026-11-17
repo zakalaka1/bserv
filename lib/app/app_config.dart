@@ -153,11 +153,256 @@ abstract final class ServiceCatalog {
           storageValue: 'maintain heat',
           label: 'Heating system maintenance',
         ),
-        'branchShredding': (
-          storageValue: 'branch sredding',
-          label: 'Branch shredding',
+        'furnaceInstall': (
+          storageValue: 'furnace install',
+          label: 'Furnace installation',
+        ),
+        'boilerInstall': (
+          storageValue: 'boiler install',
+          label: 'Boiler installation',
+        ),
+        'acInstall': (
+          storageValue: 'ac install',
+          label: 'Air-conditioner installation',
         ),
       };
+}
+
+// ============================================================================
+// MAINTENANCE CALENDAR - edit the reminders a completed service creates, and
+// how far ahead the Maintenance screen looks.
+// ============================================================================
+
+/// How a [MaintenanceRule] comes due after a service was completed.
+sealed class MaintenanceRepeat {
+  const MaintenanceRepeat();
+}
+
+/// A single reminder this many days after the service was completed.
+class OnceAfterDays extends MaintenanceRepeat {
+  const OnceAfterDays(this.days);
+
+  final int days;
+}
+
+/// A reminder every [days] days, counted from the day the service was
+/// completed.
+class EveryDays extends MaintenanceRepeat {
+  const EveryDays(this.days);
+
+  final int days;
+}
+
+/// A reminder every year in [month], on the same day of the month as the
+/// service was completed (clamped in shorter months).
+///
+/// This is the "same month every year" pattern: a boiler installed on
+/// 15 February gets its first reminder on 15 October, then every October after,
+/// however late in the year the admin first opens the Maintenance screen.
+class YearlyInMonth extends MaintenanceRepeat {
+  const YearlyInMonth(this.month);
+
+  /// One-based month, so `DateTime.october` reads naturally here.
+  final int month;
+}
+
+/// One recurring maintenance reminder a completed service can create.
+class MaintenanceRule {
+  const MaintenanceRule({
+    required this.id,
+    required this.label,
+    required this.message,
+    required this.repeat,
+  });
+
+  /// Stable id stored with every reminder; keep it unchanged once reminders
+  /// have been created, because it identifies the rule when they roll forward.
+  final String id;
+
+  /// Short name shown on the Maintenance screen, for example
+  /// `Annual boiler service`.
+  final String label;
+
+  /// The pre-filled SMS the admin sends. `{customerName}` is replaced with the
+  /// customer's name when the reminder is created; the admin can still edit the
+  /// text before sending.
+  final String message;
+
+  /// When the reminder comes due, and how it repeats.
+  final MaintenanceRepeat repeat;
+
+  /// [message] with `{customerName}` filled in.
+  String messageFor(String customerName) =>
+      message.replaceAll('{customerName}', customerName.trim());
+
+  /// The first occurrence of this rule on or after [today], for a service
+  /// completed on [completedOn]. Null when a one-off reminder is already past.
+  ///
+  /// Both dates must be date-only. Recurring rules always look forward, so a
+  /// missed occurrence is skipped rather than shown as overdue.
+  DateTime? firstDueOnOrAfter(DateTime completedOn, DateTime today) {
+    switch (repeat) {
+      case OnceAfterDays(:final days):
+        final due = MaintenanceCalendar._addDays(completedOn, days);
+        return due.isBefore(today) ? null : due;
+      case EveryDays(:final days):
+        if (days <= 0) return null;
+        // The smallest occurrence on or after today, so a reminder that lands
+        // exactly on today still counts.
+        final elapsed = MaintenanceCalendar._daysBetween(completedOn, today);
+        final steps = elapsed <= 0 ? 1 : (elapsed + days - 1) ~/ days;
+        return MaintenanceCalendar._addDays(completedOn, steps * days);
+      case YearlyInMonth(:final month):
+        final candidate = MaintenanceCalendar._clampDay(
+          today.year,
+          month,
+          completedOn.day,
+        );
+        return candidate.isBefore(today)
+            ? MaintenanceCalendar._clampDay(
+                today.year + 1,
+                month,
+                completedOn.day,
+              )
+            : candidate;
+    }
+  }
+
+  /// The occurrence strictly after [after], used when the admin sends or skips
+  /// the current reminder.
+  ///
+  /// [after] is the reminder's current due date, not today: skipping a reminder
+  /// whose due date is still in the future must move it past that occurrence
+  /// instead of leaving it in place (or moving it backwards). Null when the
+  /// rule does not repeat.
+  ///
+  /// Both dates must be date-only.
+  DateTime? nextDueAfter(DateTime completedOn, DateTime after) {
+    switch (repeat) {
+      case OnceAfterDays():
+        return null;
+      case EveryDays(:final days):
+        if (days <= 0) return null;
+        final elapsed = MaintenanceCalendar._daysBetween(completedOn, after);
+        final steps = elapsed < days ? 1 : elapsed ~/ days + 1;
+        return MaintenanceCalendar._addDays(completedOn, steps * days);
+      case YearlyInMonth(:final month):
+        final candidate = MaintenanceCalendar._clampDay(
+          after.year,
+          month,
+          completedOn.day,
+        );
+        return candidate.isAfter(after)
+            ? candidate
+            : MaintenanceCalendar._clampDay(
+                after.year + 1,
+                month,
+                completedOn.day,
+              );
+    }
+  }
+}
+
+/// The maintenance reminders completed services create.
+///
+/// Reminders are generated lazily when the admin opens the Maintenance screen,
+/// only for occurrences inside [lookAheadDays], and are stored one per
+/// appointment and rule. Sending or skipping a reminder rolls it forward to its
+/// next occurrence; stopping it ends the recurrence.
+abstract final class MaintenanceCalendar {
+  /// How many days ahead of today the Maintenance screen looks.
+  ///
+  /// Only reminders due on or before today plus this window are shown, and only
+  /// occurrences inside the window are created, which keeps the screen short.
+  /// Overdue reminders always stay visible. Set it to 0 to show only what is
+  /// due today.
+  static const int lookAheadDays = 60;
+
+  /// The rules per service type, keyed by the `storageValue` in
+  /// [ServiceCatalog.serviceTypes].
+  ///
+  /// A type with no entry here never creates reminders, which is right for
+  /// repairs and for services with no follow-up. Add an entry here when a
+  /// service type should come with a maintenance calendar.
+  static const Map<String, List<MaintenanceRule>> rulesByServiceType = {
+    'maintain heat': [
+      MaintenanceRule(
+        id: 'annual-heating-service',
+        label: 'Annual heating system service',
+        message:
+            'Hi {customerName}, it is time to book your annual heating system '
+            'service before the heating season — reply to this message or call '
+            'us to book it.',
+        // eb: changing this for testing purposes
+        //repeat: YearlyInMonth(DateTime.september),
+        repeat: EveryDays(20),
+      ),
+    ],
+    'furnace install': [
+      MaintenanceRule(
+        id: 'annual-furnace-service',
+        label: 'Annual furnace service',
+        message:
+            'Hi {customerName}, thanks for choosing us for your new furnace. '
+            'Your first annual furnace service is due before the heating '
+            'season — reply to this message or call us to book it.',
+        repeat: YearlyInMonth(DateTime.september),
+      ),
+    ],
+    'boiler install': [
+      MaintenanceRule(
+        id: 'annual-boiler-service',
+        label: 'Annual boiler service',
+        message:
+            'Hi {customerName}, thanks for choosing us for your new boiler. '
+            'Your first annual boiler service is due before the heating '
+            'season — reply to this message or call us to book it.',
+        repeat: YearlyInMonth(DateTime.october),
+      ),
+    ],
+    'ac install': [
+      MaintenanceRule(
+        id: 'annual-ac-service',
+        label: 'Annual air-conditioner service',
+        message:
+            'Hi {customerName}, thanks for choosing us for your new air '
+            'conditioner. Your annual cooling-season tune-up is due — reply to '
+            'this message or call us to book it.',
+        repeat: YearlyInMonth(DateTime.april),
+      ),
+    ],
+  };
+
+  /// The rules configured for [serviceType]; empty for types without a
+  /// maintenance calendar.
+  static List<MaintenanceRule> rulesFor(String serviceType) =>
+      rulesByServiceType[serviceType] ?? const [];
+
+  /// The rule [ruleId] of [serviceType], or null if it is no longer configured.
+  static MaintenanceRule? ruleFor(String serviceType, String ruleId) {
+    for (final rule in rulesFor(serviceType)) {
+      if (rule.id == ruleId) return rule;
+    }
+    return null;
+  }
+
+  static DateTime _addDays(DateTime date, int days) =>
+      DateTime(date.year, date.month, date.day + days);
+
+  /// Whole calendar days from [from] to [to]. Measured in UTC so a
+  /// daylight-saving shift cannot turn a 24-hour day into 23 and lose one.
+  static int _daysBetween(DateTime from, DateTime to) => DateTime.utc(
+    to.year,
+    to.month,
+    to.day,
+  ).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
+
+  /// [day] clamped to the last day of [month], so a service completed on the
+  /// 31st still gets a reminder in a 30-day month.
+  static DateTime _clampDay(int year, int month, int day) {
+    final lastDay = DateTime(year, month + 1, 0).day;
+    return DateTime(year, month, day > lastDay ? lastDay : day);
+  }
 }
 
 // ============================================================================
