@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../app/app_config.dart';
@@ -68,6 +70,15 @@ class _ReviewBookingsScreenState extends State<ReviewBookingsScreen> {
       _selectedDate,
     );
     _bookedSlots = widget.appointmentRepository.watchBookedSlots();
+
+    // Best-effort no-show sweep: cancel anything left `scheduled` for two days
+    // past its date, so the overview never lists an abandoned booking. It runs
+    // in the background; a failure leaves the day's review intact.
+    unawaited(
+      widget.appointmentRepository
+          .cancelExpiredAppointments(today: _today)
+          .then((_) {}, onError: (_) {}),
+    );
   }
 
   @override

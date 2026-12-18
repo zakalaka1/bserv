@@ -356,6 +356,15 @@ void main() {
       expect(BookingLimits.maxScheduledAppointments, greaterThan(0));
     });
 
+    test('admins are exempt from both caps by default', () {
+      expect(BookingLimits.adminsExempt, isTrue);
+      expect(BookingLimits.appliesTo(isAdmin: true), isFalse);
+    });
+
+    test('the caps apply to customers', () {
+      expect(BookingLimits.appliesTo(isAdmin: false), isTrue);
+    });
+
     test('a booking under both caps is allowed', () {
       expect(
         BookingLimits.violatedBy(

@@ -122,7 +122,8 @@ per-project credentials outside it:
 
 Deploy the security rules before using the real project. The app reads each
 customer's own appointments with a single `userId` equality filter and picks the
-next appointment in Dart, so no composite index is required:
+next appointment and the three-year history in Dart, so no composite index is
+required:
 
 ```sh
 firebase deploy --only firestore,storage --project bserv-512916
@@ -287,22 +288,36 @@ customers are prompted to log in; customers with no appointments can start a
 booking from the empty state. Firestore Rules restrict appointment reads to the
 owner or admin.
 
-While the appointment is still `scheduled`, the customer can edit three things
-in place, one row at a time: the name, the issue description, and - only when
-the booking has no photo yet - a photo attachment. A pencil button opens the
-row as a text field with a close button (discard) and a check button (save); a
-missing photo shows an add-photo button that opens the gallery and then offers
-the same check/discard pair above a preview. The name and issue description are
-optional, so an empty value is accepted. Each save reports success or failure in
-a snackbar and keeps the editor open on failure so the change can be retried.
+Below that appointment, a compact history lists the customer's earlier
+appointments - anything dated before today and within the last three years -
+newest first, so the earliest ends up at the bottom. Appointments that share a
+date are ordered by time slot, latest first, so a day's slots read back from the
+end of the day. Each card shows the status, type of service, date, and time
+slot. `pastAppointmentsFrom` derives the list from the same `userId` query, and
+the appointment shown above is not repeated.
+
+While the appointment is still `scheduled`, the customer can edit four things
+in place, one row at a time: the name, the issue description, the phone number,
+and - only when the booking has no photo yet - a photo attachment. A pencil
+button opens the row as a text field with a close button (discard) and a check
+button (save); a missing photo shows an add-photo button that opens the gallery
+and then offers the same check/discard pair above a preview. The name and issue
+description are optional, so an empty value is accepted; the phone number keeps
+the booking form's check, so it must be ten digits in one of the accepted forms
+and must not be on the blocked-number list. Each save reports success or failure
+in a snackbar and keeps the editor open on failure so the change can be retried.
 Cancelled and completed appointments are read-only.
 
-`updateOwnAppointment` writes only the provided fields after uploading a photo
+`updateOwnAppointment` writes only the provided fields, storing a phone as
+`999-999-9999` plus the digits that key the block list, after uploading a photo
 to `appointment-photos/{userId}/{appointmentId}/{fileName}`, and deletes that
 object if the document write fails. Firestore Rules allow the owner to change
-`customerName` or `issueDescription` only while the status is `scheduled`, and
-allow `photoPath` to be added only when the booking has none; `storage.rules`
-already restricts uploads to the customer's own folder.
+`customerName`, `issueDescription`, or the `phone`/`phoneDigits` pair only while
+the status is `scheduled`, and allow `photoPath` to be added only when the
+booking has none. A phone edit is refused when its digits match a
+`blockedPhones` document, so the check cannot be skipped by bypassing the app,
+while the rest of a row stays editable if the number is blocked later.
+`storage.rules` already restricts uploads to the customer's own folder.
 
 ### Blocked Phone Numbers
 
@@ -337,13 +352,33 @@ has a `blockedPhones` document, so a client that skips the in-app check still
 cannot book, and `exists()` reads the block list without exposing it. Deploy the
 rules with `firebase deploy --only firestore:rules --project bserv-512916`.
 
+### Booking Limits
+
+`BookingLimits` in `lib/app/app_config.dart` caps how many appointments one
+customer may hold: at most `maxScheduledAppointments` (2) still `scheduled`, and
+at most `maxAppointmentsPerYear` (12) dated in the current calendar year in any
+status. `createAppointment` counts the signed-in customer's own appointments and
+refuses with `BookingLimitExceededException` when either cap is reached, and the
+booking form turns that into a friendly message. A customer with no appointments
+has nothing to count and is never blocked. The check runs in the app rather than
+in Firestore Rules, so tuning a cap needs only a rebuild.
+
+Admins are exempt by default (`adminsExempt`): an admin signed in with the
+`admin: true` claim can use the normal Book tab to schedule and create test
+appointments without hitting either cap. The booking is still recorded under the
+admin's own account, so it shows in Review and on the admin's Next tab, not on a
+customer's. The exemption reads the same claim the rules use, so it follows the
+account rather than the device. Set `adminsExempt` to false to hold admins to the
+caps too, then rebuild the app.
+
 ### Review and Availability
 
-Review details offers three ways to close out a booking, and each one leaves a
+Review details offers several ways to close out a booking, and each one leaves a
 different mark on the time slot:
 
 - **Complete** records that the visit happened. The slot stays held, so the same
-  time is never offered twice.
+  time is never offered twice. Completing also reveals the bell that opts the
+  visit into the maintenance calendar; see below.
 - **Cancel** records that the visit will not happen and releases the slot, so
   another customer can book the time. The cancelled record stays visible: the
   Review overview keeps listing it with a Details button, and choosing Scheduled
@@ -353,11 +388,25 @@ different mark on the time slot:
   book it, and the Block off screen shows it as already checked. It is offered
   only while the booking is still `scheduled`.
 
+A booking left `scheduled` for two days past its date is treated as a no-show.
+There is no server-side scheduler, so the sweep is lazy: opening the Review
+screen cancels every such appointment in one pass and releases each freed slot,
+exactly as a manual Cancel would. The window is date-based (`expiryDays`, 2 by
+default) and only `scheduled` records qualify, so re-running the sweep is
+harmless.
+
 The status control is icon-only - check for Complete, clock for Scheduled, cross
-for Cancel - so the three segments and the Block off button fit on one phone row;
+for Cancel - so the status segments and the icon buttons fit on one phone row;
 the labels remain as tooltips. A slot that is already blocked off hides the
 status control entirely, because the hold, not the record, decides what the time
 offers, and the admin clears it from the Block off screen.
+
+The **Type of service** row is a dropdown: choosing another entry saves
+immediately, the same way the status control does. It is how an admin fixes a
+booking filed under the wrong service, and because the maintenance calendar
+reads the stored value, a correction also changes which reminders a completed
+visit produces. Values written by older builds that this one does not know stay
+visible in the field until the admin picks a catalog entry.
 
 Availability is one `bookedSlots` document per date and time slot
 (`slot-YYYYMMDD-<time>`), written in the same batch as the booking it guards, so
@@ -384,8 +433,22 @@ in when the reminder is created), and a repeat: `OnceAfterDays`, `EveryDays`, or
 shorter months, so a boiler installed on 15 February is reminded every 15
 October.
 
+Only completed appointments the admin flagged for reminders are eligible. The
+bell appears on the Review booking details screen only once a booking is
+**completed**: it starts crossed (`reminderEligible: false`), so a routine
+completion never creates a reminder, and tapping it turns reminders on. The bell
+is filled while reminders are on and crossed while they are off; tapping it
+again turns them off without changing the status. Choosing Scheduled or Cancel
+clears the flag in the same write, so a visit that is completed again later
+starts crossed again. Older records without the field are never eligible until
+an admin turns the bell on for them.
+
+The admin's comment is still copied onto the reminder as `adminNote`, shown
+under the SMS text and above the Edit dialog's message box, and is never
+appended to the SMS; it is free text and no longer gates reminders.
+
 Reminders are generated lazily the first time the admin opens the screen: it
-reads the `completed` appointments and creates one `maintenanceReminders/{appointmentId}__{ruleId}`
+reads the eligible `completed` appointments and creates one `maintenanceReminders/{appointmentId}__{ruleId}`
 document per appointment and rule whose next occurrence falls inside
 `MaintenanceCalendar.lookAheadDays` (60 days by default, so the screen stays
 short). Generation only looks forward, so an occurrence that has already been
@@ -394,28 +457,50 @@ window are created on the next visit, and overdue reminders stay listed until
 they are acted on. The screen shows reminders due inside the window plus any
 overdue ones, sorted by due date.
 
-Each card offers four actions:
+Each card offers four actions, with **Edit** as the solid button and **Send SMS**
+outlined:
 
+- **Edit** saves the admin's wording, which is reused for every later
+  occurrence. It is the card's solid button until the reminder is sent.
 - **Send SMS** opens the Messages app with the body pre-filled through an `sms:`
   URI (`?body=` on Android, `&body=` on iOS) and marks the reminder sent. No new
-  package is needed; it uses `url_launcher` like the phone dialer.
-- **Edit** saves the admin's wording, which is reused for every later
-  occurrence.
+  package is needed; it uses `url_launcher` like the phone dialer. Sending keeps
+  the same card, with its due date, on screen and outlines its Edit button for
+  the rest of the day; the reminder rolls to its next occurrence the next time
+  the screen opens on a later day (a one-time reminder stops instead).
 - **Skip** leaves the current occurrence alone and rolls the reminder to its
   next date; a one-time reminder is stopped instead.
 - **Stop** ends the recurrence for that appointment without deleting the
   document, so the stored wording survives.
 
 The reminder fields are `appointmentId`, `ruleId`, `ruleLabel`, `customerName`,
-`phone`, `serviceType`, `completedOn`, `dueOn`, `message`, `stopped`,
-`createdAt`, and `createdBy`; acting on one also writes `lastAction` and
-`lastActionAt`. Firestore Rules make the collection admin-only and allow updates
+`phone`, `serviceType`, `completedOn`, `dueOn`, `message`, `adminNote`,
+`stopped`, `createdAt`, and `createdBy`; acting on one also writes `lastAction`
+and `lastActionAt`. Firestore Rules make the collection admin-only and allow updates
 to the message, due date, stopped flag, and action fields only, so a client
 cannot rewrite the customer or appointment a reminder belongs to. Deploy with
 `firebase deploy --only firestore:rules --project bserv-512916`. The Emulator
 Suite only reads `firestore.rules` when it starts, so restart
 `firebase emulators:start` after editing them; a stale emulator still has no
 `maintenanceReminders` rules, and every read there is denied.
+
+### To-do List
+
+The admin overflow menu's **To-do** item, below **Maintenance**, opens a short
+list of jobs for the admin alone. The editor at the top takes a single line of
+up to 100 characters; the Save button stays disabled until there is text. The
+list below is newest first: the checkbox marks an item done (striking it
+through), the cross deletes it, and tapping an item's text loads it into the
+editor so the wording can be corrected. Saving an edit writes only `text`, so
+the item keeps its place; the checkbox writes only `done`. Tapping empty space
+cancels an edit in progress. Left-handed users get the editor and each row
+mirrored, the same way the rest of the app rearranges itself.
+
+Each document in `todos/{id}` holds `text`, `done`, `createdAt`, and
+`createdBy`. Firestore Rules make the collection admin-only and create items
+unchecked, with `createdAt` stamped by the server and `createdBy` pinned to the
+signed-in admin; updates may touch only `text` or `done`, and admins delete.
+Deploy with `firebase deploy --only firestore:rules --project bserv-512916`.
 
 ### Handedness and Theme
 
@@ -494,6 +579,75 @@ controls in the UI is not authorization.
 
 `admin-tools/README.md` documents every flag, including `--revoke` and the
 pinned-project guard.
+
+## Web Build and Hosting
+
+The marketing site and the booking app share one Firebase Hosting site at
+`https://gta-gas.ca`, so Google and Facebook sign-in work without
+third-party-cookie or popup restrictions.
+
+- `/` and the detail pages are the static marketing site in `public/`.
+- `/booking/` is the booking shell (`public/booking/index.html`). It keeps the
+  site's header, navigation and footer around the Flutter app on large screens;
+  on phones and tablets it shows a "download the mobile app" panel instead of
+  the frame.
+- `/booking/app/` is the Flutter web build. Desktop browsers get the full app
+  (booking, notices, admin tools); phones that reach it directly get the same
+  download prompt from `web/index.html` and `WebMobileGate`.
+
+Build and deploy:
+
+```sh
+./tool/build_web.sh
+firebase deploy --only hosting --project bserv-512916
+```
+
+`tool/build_web.sh` runs `flutter build web --release --base-href /booking/app/
+--dart-define=USE_FIREBASE_EMULATOR=false` and copies `build/web` into
+`public/booking/app/`, leaving the shell and the marketing pages untouched. The
+`--base-href` must stay `/booking/app/`: the HTML, asset and service-worker URLs
+all resolve against that path.
+
+`firebase.json` rewrites unknown `/booking/app/**` paths to
+`/booking/app/index.html` so deep links keep working; real files are served
+untouched. Unmatched URLs elsewhere fall back to `public/404.html`.
+
+`.github/workflows/deploy.yml` builds the app and deploys hosting on every push
+to `main`; it needs the `FIREBASE_SERVICE_ACCOUNT_BSERV_512916` repository
+secret.
+
+### Theme bridge
+
+The shell owns the light/dark toggle. `js/main.js` on the marketing site posts
+the current theme to the frame as `{ type: "gtagas-theme", theme }`, and
+`lib/app/host_theme_web.dart` applies it to the app's `ThemeMode`. The app asks
+for the current value (`gtagas-theme-request`) once Flutter boots, because that
+happens after the iframe's `load` event. Native builds and standalone visits to
+`/booking/app/` are unaffected.
+
+Before the live domain can sign users in, add `gta-gas.ca` to **Authentication →
+Settings → Authorized domains** in the Firebase console, and add
+`https://gta-gas.ca/__/auth/handler` to the Google OAuth client's authorized
+redirect URIs. Configure the same host as the app domain and redirect in the
+Facebook app settings.
+
+### Phone download page
+
+The booking shell shows its own download panel on narrow viewports, so phones
+never see the iframe. Visitors who open `/booking/app/` directly get two more
+checks:
+
+- `web/index.html` runs before Flutter loads. A phone user agent, or a viewport
+  no wider than 700 px, shows a static download page and does not download the
+  Flutter engine. "Continue on this site" loads the app anyway.
+- `lib/app/web_mobile_gate.dart` is the in-app fallback: `WebMobileGate` swaps
+  the full app for `DownloadAppScreen` when the viewport's shortest side is
+  under 600 logical pixels, which also catches a phone in landscape.
+
+Store links live in `lib/app/app_config.dart` (`AppDownload`) and in the
+`#download-app` block in `web/index.html`; update both when a listing changes.
+`AppDownload.appStoreUrl` is empty until the iOS app is published, which hides
+the App Store button rather than open a dead link.
 
 ## Known Build Warnings
 

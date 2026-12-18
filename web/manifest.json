@@ -1,11 +1,11 @@
 {
-    "name": "bserv",
-    "short_name": "bserv",
+    "name": "GTA Gas",
+    "short_name": "GTA Gas",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#ffffff",
+    "theme_color": "#1a73e8",
+    "description": "Book a service appointment with GTA Gas.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

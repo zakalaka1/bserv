@@ -5,6 +5,7 @@ import 'package:bserv/data/blocked_phones/blocked_phone_repository.dart';
 import 'package:bserv/data/content/business_content_repository.dart';
 import 'package:bserv/data/content/work_notes_repository.dart';
 import 'package:bserv/data/maintenance/maintenance_reminder_repository.dart';
+import 'package:bserv/data/todo/todo_repository.dart';
 import 'package:bserv/data/user/user_settings_repository.dart';
 import 'package:bserv/services/auth_gateway.dart';
 import 'package:bserv/services/maintenance_sms.dart';
@@ -105,6 +106,7 @@ class _TestAuthGateway implements AuthGateway {
 class _TestAppointmentRepository implements AppointmentRepository {
   _TestAppointmentRepository({
     this.nextAppointment,
+    this.pastAppointments = const [],
     List<BlockedOffTime> blockedOffTimes = const [],
     List<AppointmentRecord> appointments = const [],
     this.updateError,
@@ -113,6 +115,7 @@ class _TestAppointmentRepository implements AppointmentRepository {
 
   final drafts = <AppointmentDraft>[];
   final AppointmentRecord? nextAppointment;
+  final List<AppointmentRecord> pastAppointments;
   final Object? updateError;
   final List<BlockedOffTime> _blocked;
   final bookedSlots = <BookedSlot>[];
@@ -120,7 +123,10 @@ class _TestAppointmentRepository implements AppointmentRepository {
   final statusUpdates = <({String appointmentId, String status})>[];
   final blockedOffAppointments = <String>[];
   final noteUpdates = <({String appointmentId, String note})>[];
+  final serviceTypeUpdates = <({String appointmentId, String serviceType})>[];
+  final reminderEligibleUpdates = <({String appointmentId, bool eligible})>[];
   final cancelledAppointments = <String>[];
+  final expiredAppointmentSweeps = <({DateTime today, int expiryDays})>[];
   final photoUrlRequests = <String>[];
   final appointmentUpdates =
       <
@@ -128,6 +134,7 @@ class _TestAppointmentRepository implements AppointmentRepository {
           String appointmentId,
           String? customerName,
           String? issueDescription,
+          String? phone,
           XFile? photo,
         })
       >[];
@@ -142,6 +149,10 @@ class _TestAppointmentRepository implements AppointmentRepository {
   @override
   Stream<AppointmentRecord?> watchNextAppointment() =>
       Stream.value(nextAppointment);
+
+  @override
+  Stream<List<AppointmentRecord>> watchPastAppointments() =>
+      Stream.value(pastAppointments);
 
   @override
   Stream<List<BookedSlot>> watchBookedSlots() =>
@@ -196,6 +207,15 @@ class _TestAppointmentRepository implements AppointmentRepository {
   }
 
   @override
+  Future<void> setReminderEligible(String appointmentId, bool eligible) async {
+    if (updateError case final error?) throw error;
+    reminderEligibleUpdates.add((
+      appointmentId: appointmentId,
+      eligible: eligible,
+    ));
+  }
+
+  @override
   Future<void> blockOffAppointment(AppointmentRecord appointment) async {
     blockedOffAppointments.add(appointment.id);
   }
@@ -206,8 +226,29 @@ class _TestAppointmentRepository implements AppointmentRepository {
   }
 
   @override
+  Future<void> updateAppointmentServiceType(
+    String appointmentId,
+    String serviceType,
+  ) async {
+    if (updateError case final error?) throw error;
+    serviceTypeUpdates.add((
+      appointmentId: appointmentId,
+      serviceType: serviceType,
+    ));
+  }
+
+  @override
   Future<void> cancelAppointment(AppointmentRecord appointment) async {
     cancelledAppointments.add(appointment.id);
+  }
+
+  @override
+  Future<int> cancelExpiredAppointments({
+    required DateTime today,
+    int expiryDays = 2,
+  }) async {
+    expiredAppointmentSweeps.add((today: today, expiryDays: expiryDays));
+    return 0;
   }
 
   @override
@@ -215,6 +256,7 @@ class _TestAppointmentRepository implements AppointmentRepository {
     String appointmentId, {
     String? customerName,
     String? issueDescription,
+    String? phone,
     XFile? photo,
   }) async {
     if (updateError case final error?) throw error;
@@ -222,6 +264,7 @@ class _TestAppointmentRepository implements AppointmentRepository {
       appointmentId: appointmentId,
       customerName: customerName,
       issueDescription: issueDescription,
+      phone: phone,
       photo: photo,
     ));
   }
@@ -404,6 +447,82 @@ class _TestMaintenanceReminderRepository
   Future<void> dispose() => _controller.close();
 }
 
+class _TestTodoRepository implements TodoRepository {
+  _TestTodoRepository({List<TodoItem> items = const []}) : _items = [...items];
+
+  final List<TodoItem> _items;
+  final _controller = StreamController<List<TodoItem>>.broadcast();
+  final added = <String>[];
+  final doneUpdates = <({String id, bool done})>[];
+  final textUpdates = <({String id, String text})>[];
+  final removed = <String>[];
+  int _nextId = 0;
+
+  @override
+  Stream<List<TodoItem>> watchTodos() async* {
+    yield [..._items];
+    yield* _controller.stream;
+  }
+
+  void _emit() => _controller.add([..._items]);
+
+  @override
+  Future<void> addTodo(String text) async {
+    added.add(text);
+    final id = 'todo-${_nextId++}';
+    _items.insert(
+      0,
+      TodoItem(
+        id: id,
+        text: text,
+        done: false,
+        // Later adds sort above earlier ones, mirroring `createdAt`.
+        createdAt: DateTime(2026, 1, 1).add(Duration(minutes: _nextId)),
+      ),
+    );
+    _emit();
+  }
+
+  @override
+  Future<void> setTodoDone(String id, bool done) async {
+    doneUpdates.add((id: id, done: done));
+    final index = _items.indexWhere((item) => item.id == id);
+    if (index == -1) return;
+    final current = _items[index];
+    _items[index] = TodoItem(
+      id: current.id,
+      text: current.text,
+      done: done,
+      createdAt: current.createdAt,
+    );
+    _emit();
+  }
+
+  @override
+  Future<void> updateTodoText(String id, String text) async {
+    textUpdates.add((id: id, text: text));
+    final index = _items.indexWhere((item) => item.id == id);
+    if (index == -1) return;
+    final current = _items[index];
+    _items[index] = TodoItem(
+      id: current.id,
+      text: text,
+      done: current.done,
+      createdAt: current.createdAt,
+    );
+    _emit();
+  }
+
+  @override
+  Future<void> removeTodo(String id) async {
+    removed.add(id);
+    _items.removeWhere((item) => item.id == id);
+    _emit();
+  }
+
+  Future<void> dispose() => _controller.close();
+}
+
 Future<_TestAuthGateway> _pumpApp(
   WidgetTester tester, {
   bool adminClaim = false,
@@ -416,6 +535,7 @@ Future<_TestAuthGateway> _pumpApp(
   BusinessContentRepository? businessContentRepository,
   WorkNotesRepository? workNotesRepository,
   MaintenanceReminderRepository? maintenanceReminderRepository,
+  TodoRepository? todoRepository,
   UserSettingsRepository? userSettingsRepository,
 }) async {
   final authGateway = _TestAuthGateway(
@@ -445,6 +565,10 @@ Future<_TestAuthGateway> _pumpApp(
       case final _TestMaintenanceReminderRepository repository) {
     addTearDown(repository.dispose);
   }
+  final todos = todoRepository ?? _TestTodoRepository();
+  if (todos case final _TestTodoRepository repository) {
+    addTearDown(repository.dispose);
+  }
   final settingsRepository =
       userSettingsRepository ?? _TestUserSettingsRepository();
   final blockedPhones = blockedPhoneRepository ?? _TestBlockedPhoneRepository();
@@ -460,6 +584,7 @@ Future<_TestAuthGateway> _pumpApp(
       businessContentRepository: contentRepository,
       workNotesRepository: notesRepository,
       maintenanceRepository: maintenanceRepository,
+      todoRepository: todos,
       userSettingsRepository: settingsRepository,
     ),
   );
@@ -502,7 +627,10 @@ MaintenanceReminder _maintenanceReminder({
   String customerName = 'Jordan Customer',
   String phone = '416-555-0182',
   String message = 'Time for your annual boiler service.',
+  String adminNote = '',
   bool stopped = false,
+  String? lastAction,
+  DateTime? lastActionAt,
 }) {
   return MaintenanceReminder(
     id: id,
@@ -515,7 +643,10 @@ MaintenanceReminder _maintenanceReminder({
     completedOn: DateUtils.addDaysToDate(dueOn, -245),
     dueOn: dueOn,
     message: message,
+    adminNote: adminNote,
     stopped: stopped,
+    lastAction: lastAction,
+    lastActionAt: lastActionAt,
   );
 }
 
@@ -885,6 +1016,135 @@ void main() {
     );
   });
 
+  testWidgets('Next tab lists past appointments below the current one', (
+    tester,
+  ) async {
+    final repository = _TestAppointmentRepository(
+      nextAppointment: _nextAppointment(appointmentDate: _workingDateAhead(5)),
+      pastAppointments: [
+        AppointmentRecord(
+          id: 'past-newer',
+          appointmentDate: DateTime(2026, 10, 20),
+          timeSlot: '9 am - 11 am',
+          customerName: 'Jordan Customer',
+          phone: '416-555-0182',
+          streetAddress: '42 Main Street',
+          city: 'Toronto',
+          postalCode: 'M5V 2T6',
+          issueDescription: 'Repair a leaking tap',
+          serviceType: 'maintain heat',
+          status: 'completed',
+          createdAt: DateTime(2026, 10, 20),
+        ),
+        AppointmentRecord(
+          id: 'past-older',
+          appointmentDate: DateTime(2026, 9, 1),
+          timeSlot: '11 am - 1 pm',
+          customerName: 'Jordan Customer',
+          phone: '416-555-0182',
+          streetAddress: '42 Main Street',
+          city: 'Toronto',
+          postalCode: 'M5V 2T6',
+          issueDescription: 'Repair a leaking tap',
+          status: 'cancelled',
+          createdAt: DateTime(2026, 9, 1),
+        ),
+      ],
+    );
+    await _pumpApp(
+      tester,
+      startAsAuthenticated: true,
+      appointmentRepository: repository,
+    );
+    await tester.tap(find.byKey(const ValueKey('nav-next')));
+    await tester.pumpAndSettle();
+
+    final localizations = MaterialLocalizations.of(
+      tester.element(find.byType(AppBar)),
+    );
+    final newerDate = localizations.formatMediumDate(DateTime(2026, 10, 20));
+    final olderDate = localizations.formatMediumDate(DateTime(2026, 9, 1));
+
+    expect(find.text('Previous appointments'), findsOneWidget);
+    expect(find.text('Completed'), findsOneWidget);
+    expect(find.text('Cancelled'), findsOneWidget);
+    expect(
+      find.text('Type of service: Heating system maintenance'),
+      findsOneWidget,
+    );
+    expect(find.text('Time: 9 am - 11 am'), findsOneWidget);
+    expect(find.text('Time: 11 am - 1 pm'), findsOneWidget);
+    expect(find.text(newerDate), findsOneWidget);
+    expect(find.text(olderDate), findsOneWidget);
+
+    // Newest past appointment sits above the older one, so the earliest is at
+    // the bottom.
+    expect(
+      tester.getTopLeft(find.text(newerDate)).dy,
+      lessThan(tester.getTopLeft(find.text(olderDate)).dy),
+    );
+  });
+
+  testWidgets('Next tab does not repeat the prominent appointment', (
+    tester,
+  ) async {
+    final repository = _TestAppointmentRepository(
+      nextAppointment: AppointmentRecord(
+        id: 'appointment-hero',
+        appointmentDate: DateTime(2026, 10, 20),
+        timeSlot: '1 pm - 3 pm',
+        customerName: 'Jordan Customer',
+        phone: '416-555-0182',
+        streetAddress: '42 Main Street',
+        city: 'Toronto',
+        postalCode: 'M5V 2T6',
+        issueDescription: 'Repair a leaking tap',
+        status: 'completed',
+        createdAt: DateTime(2026, 10, 20),
+      ),
+      pastAppointments: [
+        AppointmentRecord(
+          id: 'appointment-hero',
+          appointmentDate: DateTime(2026, 10, 20),
+          timeSlot: '1 pm - 3 pm',
+          customerName: 'Jordan Customer',
+          phone: '416-555-0182',
+          streetAddress: '42 Main Street',
+          city: 'Toronto',
+          postalCode: 'M5V 2T6',
+          issueDescription: 'Repair a leaking tap',
+          status: 'completed',
+          createdAt: DateTime(2026, 10, 20),
+        ),
+        AppointmentRecord(
+          id: 'past-older',
+          appointmentDate: DateTime(2026, 9, 1),
+          timeSlot: '11 am - 1 pm',
+          customerName: 'Jordan Customer',
+          phone: '416-555-0182',
+          streetAddress: '42 Main Street',
+          city: 'Toronto',
+          postalCode: 'M5V 2T6',
+          issueDescription: 'Repair a leaking tap',
+          status: 'cancelled',
+          createdAt: DateTime(2026, 9, 1),
+        ),
+      ],
+    );
+    await _pumpApp(
+      tester,
+      startAsAuthenticated: true,
+      appointmentRepository: repository,
+    );
+    await tester.tap(find.byKey(const ValueKey('nav-next')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Previous appointments'), findsOneWidget);
+    // The prominent appointment is shown once, not repeated in the history.
+    expect(find.text('Completed'), findsOneWidget);
+    expect(find.text('Cancelled'), findsOneWidget);
+  });
+
   testWidgets('Next appointment confirms when no photo was attached', (
     tester,
   ) async {
@@ -1072,6 +1332,7 @@ void main() {
     expect(update.appointmentId, 'appointment-789');
     expect(update.customerName, 'Jordan Builder');
     expect(update.issueDescription, isNull);
+    expect(update.phone, isNull);
     expect(update.photo, isNull);
     expect(find.text('Appointment updated.'), findsOneWidget);
     expect(find.byKey(const ValueKey('name-editor')), findsNothing);
@@ -1110,7 +1371,159 @@ void main() {
     final update = appointmentRepository.appointmentUpdates.single;
     expect(update.issueDescription, 'Replace the bathroom tap');
     expect(update.customerName, isNull);
+    expect(update.phone, isNull);
     expect(find.text('Appointment updated.'), findsOneWidget);
+  });
+
+  testWidgets('Customer can edit the appointment phone inline', (tester) async {
+    final appointmentRepository = _TestAppointmentRepository(
+      nextAppointment: _nextAppointment(appointmentDate: _workingDateAhead(5)),
+    );
+    await _pumpApp(
+      tester,
+      startAsAuthenticated: true,
+      appointmentRepository: appointmentRepository,
+    );
+    await tester.tap(find.byKey(const ValueKey('nav-next')));
+    await tester.pumpAndSettle();
+
+    final editPhone = find.byKey(const ValueKey('edit-phone'));
+    await tester.ensureVisible(editPhone);
+    await tester.pumpAndSettle();
+    await tester.tap(editPhone);
+    await tester.pumpAndSettle();
+
+    final editor = find.byKey(const ValueKey('phone-editor'));
+    expect(editor, findsOneWidget);
+    await tester.enterText(editor, '416-555-0199');
+    await tester.pumpAndSettle();
+
+    final savePhone = find.byKey(const ValueKey('save-phone'));
+    await tester.ensureVisible(savePhone);
+    await tester.pumpAndSettle();
+    await tester.tap(savePhone);
+    await tester.pumpAndSettle();
+
+    expect(appointmentRepository.appointmentUpdates, hasLength(1));
+    final update = appointmentRepository.appointmentUpdates.single;
+    expect(update.appointmentId, 'appointment-789');
+    expect(update.phone, '416-555-0199');
+    expect(update.customerName, isNull);
+    expect(update.issueDescription, isNull);
+    expect(find.text('Appointment updated.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('phone-editor')), findsNothing);
+  });
+
+  testWidgets('Saving an unchanged phone number closes the editor', (
+    tester,
+  ) async {
+    final appointmentRepository = _TestAppointmentRepository(
+      nextAppointment: _nextAppointment(appointmentDate: _workingDateAhead(5)),
+    );
+    await _pumpApp(
+      tester,
+      startAsAuthenticated: true,
+      appointmentRepository: appointmentRepository,
+    );
+    await tester.tap(find.byKey(const ValueKey('nav-next')));
+    await tester.pumpAndSettle();
+
+    final editPhone = find.byKey(const ValueKey('edit-phone'));
+    await tester.ensureVisible(editPhone);
+    await tester.pumpAndSettle();
+    await tester.tap(editPhone);
+    await tester.pumpAndSettle();
+
+    // Digits only: the same number in another accepted form is still a no-op.
+    await tester.enterText(
+      find.byKey(const ValueKey('phone-editor')),
+      '4165550182',
+    );
+    await tester.tap(find.byKey(const ValueKey('save-phone')));
+    await tester.pumpAndSettle();
+
+    expect(appointmentRepository.appointmentUpdates, isEmpty);
+    expect(find.byKey(const ValueKey('phone-editor')), findsNothing);
+    expect(find.text('416-555-0182'), findsOneWidget);
+  });
+
+  testWidgets('A blocked phone cannot be adopted on the next appointment', (
+    tester,
+  ) async {
+    final appointmentRepository = _TestAppointmentRepository(
+      nextAppointment: _nextAppointment(appointmentDate: _workingDateAhead(5)),
+    );
+    await _pumpApp(
+      tester,
+      startAsAuthenticated: true,
+      appointmentRepository: appointmentRepository,
+      blockedPhoneRepository: _TestBlockedPhoneRepository(
+        blockedDigits: const {'4165550199'},
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('nav-next')));
+    await tester.pumpAndSettle();
+
+    final editPhone = find.byKey(const ValueKey('edit-phone'));
+    await tester.ensureVisible(editPhone);
+    await tester.pumpAndSettle();
+    await tester.tap(editPhone);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('phone-editor')),
+      '416-555-0199',
+    );
+    final savePhone = find.byKey(const ValueKey('save-phone'));
+    await tester.ensureVisible(savePhone);
+    await tester.pumpAndSettle();
+    await tester.tap(savePhone);
+    await tester.pumpAndSettle();
+
+    expect(appointmentRepository.appointmentUpdates, isEmpty);
+    expect(
+      find.text(
+        'We are unable to book an appointment at this time. '
+        'Please try again later.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('phone-editor')), findsOneWidget);
+  });
+
+  testWidgets('An invalid phone keeps the next appointment editor open', (
+    tester,
+  ) async {
+    final appointmentRepository = _TestAppointmentRepository(
+      nextAppointment: _nextAppointment(appointmentDate: _workingDateAhead(5)),
+    );
+    await _pumpApp(
+      tester,
+      startAsAuthenticated: true,
+      appointmentRepository: appointmentRepository,
+    );
+    await tester.tap(find.byKey(const ValueKey('nav-next')));
+    await tester.pumpAndSettle();
+
+    final editPhone = find.byKey(const ValueKey('edit-phone'));
+    await tester.ensureVisible(editPhone);
+    await tester.pumpAndSettle();
+    await tester.tap(editPhone);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('phone-editor')),
+      '416-555',
+    );
+    await tester.tap(find.byKey(const ValueKey('save-phone')));
+    await tester.pumpAndSettle();
+
+    expect(appointmentRepository.appointmentUpdates, isEmpty);
+    expect(
+      find.text('Use 9999999999, 999-999-9999, or 999-9999999 format.'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('phone-editor')), findsOneWidget);
   });
 
   testWidgets('Discarding an inline edit leaves the appointment unchanged', (
@@ -1244,6 +1657,7 @@ void main() {
 
     expect(find.byKey(const ValueKey('edit-name')), findsNothing);
     expect(find.byKey(const ValueKey('edit-issue')), findsNothing);
+    expect(find.byKey(const ValueKey('edit-phone')), findsNothing);
     expect(find.byKey(const ValueKey('add-appointment-photo')), findsNothing);
   });
 
@@ -2380,6 +2794,7 @@ void main() {
           find.byKey(const ValueKey('menu-item-maintenance')),
           findsNothing,
         );
+        expect(find.byKey(const ValueKey('menu-item-todo')), findsNothing);
 
         await tester.tap(find.byKey(const ValueKey('menu-item-info')));
         await tester.pumpAndSettle();
@@ -2400,6 +2815,7 @@ void main() {
           findsOneWidget,
         );
         expect(find.textContaining('protecting your privacy'), findsOneWidget);
+        expect(find.textContaining('opt out'), findsOneWidget);
 
         final launched = <Uri>[];
         debugUrlLauncherOverride = (uri) async {
@@ -2435,6 +2851,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('street address is optional'), findsOneWidget);
+    expect(find.textContaining('MAINTENANCE COMMUNICATIONS'), findsOneWidget);
 
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
@@ -2453,8 +2870,42 @@ void main() {
     expect(find.byKey(const ValueKey('menu-item-blockOff')), findsOneWidget);
     expect(find.byKey(const ValueKey('menu-item-workNotes')), findsOneWidget);
     expect(find.byKey(const ValueKey('menu-item-maintenance')), findsOneWidget);
+    expect(find.byKey(const ValueKey('menu-item-todo')), findsOneWidget);
     expect(find.byKey(const ValueKey('menu-item-eula')), findsOneWidget);
     expect(find.byKey(const ValueKey('menu-item-info')), findsOneWidget);
+  });
+
+  testWidgets('Opening Review sweeps expired scheduled appointments', (
+    tester,
+  ) async {
+    final appointmentRepository = _TestAppointmentRepository();
+    await _pumpApp(
+      tester,
+      startAsAdmin: true,
+      appointmentRepository: appointmentRepository,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('overflow-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('menu-item-review')));
+    await tester.pumpAndSettle();
+
+    expect(appointmentRepository.expiredAppointmentSweeps, hasLength(1));
+    final sweep = appointmentRepository.expiredAppointmentSweeps.single;
+    expect(sweep.expiryDays, 2);
+    expect(sweep.today, DateUtils.dateOnly(sweep.today));
+  });
+
+  testWidgets('Customer browsing does not sweep expired appointments', (
+    tester,
+  ) async {
+    final appointmentRepository = _TestAppointmentRepository();
+    await _pumpApp(tester, appointmentRepository: appointmentRepository);
+
+    await tester.tap(find.byKey(const ValueKey('nav-next')));
+    await tester.pumpAndSettle();
+
+    expect(appointmentRepository.expiredAppointmentSweeps, isEmpty);
   });
 
   testWidgets(
@@ -3493,6 +3944,195 @@ void main() {
     expect(find.byKey(const ValueKey('review-blockoff-morning')), findsNothing);
   });
 
+  testWidgets('A scheduled booking shows no reminder bell', (tester) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    var workday = DateUtils.dateOnly(DateTime.now());
+    while (!BookingSchedule.workingWeekdays.contains(workday.weekday)) {
+      workday = DateUtils.addDaysToDate(workday, 1);
+    }
+
+    final appointmentRepository = _TestAppointmentRepository(
+      appointments: [
+        AppointmentRecord(
+          id: 'apt-remind',
+          appointmentDate: workday,
+          timeSlot: '9 am - 11 am',
+          customerName: 'Ada Lovelace',
+          phone: '416-555-0100',
+          streetAddress: '12 King St',
+          city: 'Toronto',
+          postalCode: 'M5H 1A1',
+          issueDescription: 'Leaking tap',
+          serviceType: 'maintain heat',
+          status: 'scheduled',
+          createdAt: DateTime(2026, 1, 1),
+        ),
+      ],
+    );
+    appointmentRepository.bookedSlots.add(
+      BookedSlot(date: workday, timeSlot: '9 am - 11 am'),
+    );
+
+    await _pumpApp(
+      tester,
+      startAsAdmin: true,
+      appointmentRepository: appointmentRepository,
+    );
+    await _openMorningReviewDetails(tester);
+
+    // Reminders are only editable on a completed visit, so a scheduled booking
+    // shows no bell of any kind.
+    expect(find.byKey(const ValueKey('review-reminder-morning')), findsNothing);
+    expect(find.byTooltip('Send maintenance reminders'), findsNothing);
+    expect(find.byTooltip('Stop maintenance reminders'), findsNothing);
+
+    // Completing is a plain status change; the bell appears on the completed
+    // record and starts crossed (off).
+    final statusControl = find.byKey(const ValueKey('review-status-morning'));
+    await tester.ensureVisible(statusControl);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(of: statusControl, matching: find.byIcon(Icons.task_alt)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(appointmentRepository.statusUpdates, [
+      (appointmentId: 'apt-remind', status: 'completed'),
+    ]);
+    expect(appointmentRepository.reminderEligibleUpdates, isEmpty);
+    expect(appointmentRepository.bookedSlots, hasLength(1));
+  });
+
+  testWidgets('A completed booking turns maintenance reminders on', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    var workday = DateUtils.dateOnly(DateTime.now());
+    while (!BookingSchedule.workingWeekdays.contains(workday.weekday)) {
+      workday = DateUtils.addDaysToDate(workday, 1);
+    }
+
+    final appointmentRepository = _TestAppointmentRepository(
+      appointments: [
+        AppointmentRecord(
+          id: 'apt-done',
+          appointmentDate: workday,
+          timeSlot: '9 am - 11 am',
+          customerName: 'Ada Lovelace',
+          phone: '416-555-0100',
+          streetAddress: '12 King St',
+          city: 'Toronto',
+          postalCode: 'M5H 1A1',
+          issueDescription: 'Leaking tap',
+          serviceType: 'maintain heat',
+          status: 'completed',
+          createdAt: DateTime(2026, 1, 1),
+        ),
+      ],
+    );
+    appointmentRepository.bookedSlots.add(
+      BookedSlot(date: workday, timeSlot: '9 am - 11 am'),
+    );
+
+    await _pumpApp(
+      tester,
+      startAsAdmin: true,
+      appointmentRepository: appointmentRepository,
+    );
+    await _openMorningReviewDetails(tester);
+
+    // A completed visit shows the reminder toggle; the outlined bell shows that
+    // reminders are off for this one.
+    expect(find.byTooltip('Send maintenance reminders'), findsOneWidget);
+
+    final reminderToggle = find.byKey(
+      const ValueKey('review-reminder-morning'),
+    );
+    await tester.ensureVisible(reminderToggle);
+    await tester.pumpAndSettle();
+    await tester.tap(reminderToggle);
+    await tester.pumpAndSettle();
+
+    expect(appointmentRepository.reminderEligibleUpdates, [
+      (appointmentId: 'apt-done', eligible: true),
+    ]);
+    // Toggling the flag never changes the status.
+    expect(appointmentRepository.statusUpdates, isEmpty);
+  });
+
+  testWidgets('A reminder-eligible completion offers to stop reminders', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    var workday = DateUtils.dateOnly(DateTime.now());
+    while (!BookingSchedule.workingWeekdays.contains(workday.weekday)) {
+      workday = DateUtils.addDaysToDate(workday, 1);
+    }
+
+    final appointmentRepository = _TestAppointmentRepository(
+      appointments: [
+        AppointmentRecord(
+          id: 'apt-done',
+          appointmentDate: workday,
+          timeSlot: '9 am - 11 am',
+          customerName: 'Ada Lovelace',
+          phone: '416-555-0100',
+          streetAddress: '12 King St',
+          city: 'Toronto',
+          postalCode: 'M5H 1A1',
+          issueDescription: 'Leaking tap',
+          serviceType: 'maintain heat',
+          status: 'completed',
+          reminderEligible: true,
+          createdAt: DateTime(2026, 1, 1),
+        ),
+      ],
+    );
+    appointmentRepository.bookedSlots.add(
+      BookedSlot(date: workday, timeSlot: '9 am - 11 am'),
+    );
+
+    await _pumpApp(
+      tester,
+      startAsAdmin: true,
+      appointmentRepository: appointmentRepository,
+    );
+    await _openMorningReviewDetails(tester);
+
+    final reminderToggle = find.byKey(
+      const ValueKey('review-reminder-morning'),
+    );
+    expect(find.byTooltip('Stop maintenance reminders'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: reminderToggle,
+        matching: find.byIcon(Icons.notifications_active),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.ensureVisible(reminderToggle);
+    await tester.pumpAndSettle();
+    await tester.tap(reminderToggle);
+    await tester.pumpAndSettle();
+
+    expect(appointmentRepository.reminderEligibleUpdates, [
+      (appointmentId: 'apt-done', eligible: false),
+    ]);
+  });
+
   testWidgets('A blocked-off slot hides the status control', (tester) async {
     tester.view.physicalSize = const Size(800, 1600);
     tester.view.devicePixelRatio = 1;
@@ -3827,6 +4467,142 @@ void main() {
     expect(find.text('Edit comment'), findsOneWidget);
     expect(find.text('Closed for inventory.'), findsOneWidget);
   });
+
+  testWidgets('Admin corrects the service type from Review details', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    var workday = DateUtils.dateOnly(DateTime.now());
+    while (!BookingSchedule.workingWeekdays.contains(workday.weekday)) {
+      workday = DateUtils.addDaysToDate(workday, 1);
+    }
+
+    final appointmentRepository = _TestAppointmentRepository(
+      appointments: [
+        AppointmentRecord(
+          id: 'apt-service-type',
+          appointmentDate: workday,
+          timeSlot: '9 am - 11 am',
+          customerName: 'Ada Lovelace',
+          phone: '416-555-0100',
+          streetAddress: '12 King St',
+          city: 'Toronto',
+          postalCode: 'M5H 1A1',
+          issueDescription: 'Leaking tap',
+          serviceType: 'maintain heat',
+          status: 'scheduled',
+          createdAt: DateTime(2026, 1, 1),
+        ),
+      ],
+    );
+    appointmentRepository.bookedSlots.add(
+      BookedSlot(date: workday, timeSlot: '9 am - 11 am'),
+    );
+
+    await _pumpApp(
+      tester,
+      startAsAdmin: true,
+      appointmentRepository: appointmentRepository,
+    );
+    await tester.tap(find.byKey(const ValueKey('overflow-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('menu-item-review')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('review-details-morning')));
+    await tester.pumpAndSettle();
+
+    // The stored service type starts selected in the dropdown.
+    final serviceTypeControl = find.byKey(
+      const ValueKey('review-service-type-apt-service-type'),
+    );
+    expect(serviceTypeControl, findsOneWidget);
+    expect(
+      tester.widget<DropdownButton<String>>(serviceTypeControl).value,
+      'maintain heat',
+    );
+
+    await tester.ensureVisible(serviceTypeControl);
+    await tester.pumpAndSettle();
+    await tester.tap(serviceTypeControl);
+    await tester.pumpAndSettle();
+    // The open menu lists every catalog type; pick one that differs.
+    await tester.tap(find.text('Furnace installation').last);
+    await tester.pumpAndSettle();
+
+    // Choosing a type saves immediately, like the status control.
+    expect(appointmentRepository.serviceTypeUpdates, [
+      (appointmentId: 'apt-service-type', serviceType: 'furnace install'),
+    ]);
+  });
+
+  testWidgets(
+    'Admin sees a failure message when the service type cannot save',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      var workday = DateUtils.dateOnly(DateTime.now());
+      while (!BookingSchedule.workingWeekdays.contains(workday.weekday)) {
+        workday = DateUtils.addDaysToDate(workday, 1);
+      }
+
+      final appointmentRepository = _TestAppointmentRepository(
+        updateError: StateError('offline'),
+        appointments: [
+          AppointmentRecord(
+            id: 'apt-service-type-error',
+            appointmentDate: workday,
+            timeSlot: '9 am - 11 am',
+            customerName: 'Ada Lovelace',
+            phone: '416-555-0100',
+            streetAddress: '12 King St',
+            city: 'Toronto',
+            postalCode: 'M5H 1A1',
+            issueDescription: 'Leaking tap',
+            serviceType: 'maintain heat',
+            status: 'scheduled',
+            createdAt: DateTime(2026, 1, 1),
+          ),
+        ],
+      );
+      appointmentRepository.bookedSlots.add(
+        BookedSlot(date: workday, timeSlot: '9 am - 11 am'),
+      );
+
+      await _pumpApp(
+        tester,
+        startAsAdmin: true,
+        appointmentRepository: appointmentRepository,
+      );
+      await tester.tap(find.byKey(const ValueKey('overflow-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('menu-item-review')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('review-details-morning')));
+      await tester.pumpAndSettle();
+
+      final serviceTypeControl = find.byKey(
+        const ValueKey('review-service-type-apt-service-type-error'),
+      );
+      await tester.ensureVisible(serviceTypeControl);
+      await tester.pumpAndSettle();
+      await tester.tap(serviceTypeControl);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Boiler installation').last);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Could not update the service type. Try again.'),
+        findsOneWidget,
+      );
+    },
+  );
 
   testWidgets(
     'Review details uses the error tone for Cancelled and the primary tone '
@@ -4437,6 +5213,157 @@ void main() {
     );
   });
 
+  testWidgets('Maintenance makes Edit the solid action and Send SMS outlined', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final maintenanceRepository = _TestMaintenanceReminderRepository(
+      reminders: [
+        _maintenanceReminder(
+          id: 'boiler-1',
+          dueOn: _maintenanceDaysFromToday(10),
+        ),
+      ],
+    );
+    await _pumpApp(
+      tester,
+      startAsAdmin: true,
+      maintenanceReminderRepository: maintenanceRepository,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('overflow-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('menu-item-maintenance')));
+    await tester.pumpAndSettle();
+
+    final edit = find.byKey(const ValueKey('maintenance-edit-boiler-1'));
+    final send = find.byKey(const ValueKey('maintenance-send-boiler-1'));
+    expect(tester.widget(edit), isA<FilledButton>());
+    expect(tester.widget(send), isA<OutlinedButton>());
+    expect(tester.getTopLeft(edit).dx, lessThan(tester.getTopLeft(send).dx));
+  });
+
+  testWidgets('A sent reminder keeps its card and outlines its Edit button', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final maintenanceRepository = _TestMaintenanceReminderRepository(
+      reminders: [
+        _maintenanceReminder(
+          id: 'boiler-1',
+          dueOn: _maintenanceDaysFromToday(10),
+          lastAction: 'sent',
+          lastActionAt: DateTime.now(),
+        ),
+      ],
+    );
+    await _pumpApp(
+      tester,
+      startAsAdmin: true,
+      maintenanceReminderRepository: maintenanceRepository,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('overflow-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('menu-item-maintenance')));
+    await tester.pumpAndSettle();
+
+    // The same card stays after sending, with the same due date.
+    expect(
+      find.byKey(const ValueKey('maintenance-reminder-boiler-1')),
+      findsOneWidget,
+    );
+    final edit = find.byKey(const ValueKey('maintenance-edit-boiler-1'));
+    // Outlined, not filled, signals that the reminder was already sent.
+    expect(tester.widget(edit), isA<OutlinedButton>());
+    expect(tester.widget(edit), isNot(isA<FilledButton>()));
+    expect(
+      tester.widget(find.byKey(const ValueKey('maintenance-send-boiler-1'))),
+      isA<OutlinedButton>(),
+    );
+  });
+
+  testWidgets('The admin comment shows on the card but never in the SMS', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final opened = <Uri>[];
+    debugSmsLauncherOverride = (uri) async {
+      opened.add(uri);
+      return true;
+    };
+    addTearDown(() => debugSmsLauncherOverride = null);
+
+    const comment = 'Lennox EL296V installed in the basement';
+    final maintenanceRepository = _TestMaintenanceReminderRepository(
+      reminders: [
+        _maintenanceReminder(
+          id: 'boiler-1',
+          dueOn: _maintenanceDaysFromToday(10),
+          adminNote: comment,
+        ),
+      ],
+    );
+    await _pumpApp(
+      tester,
+      startAsAdmin: true,
+      maintenanceReminderRepository: maintenanceRepository,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('overflow-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('menu-item-maintenance')));
+    await tester.pumpAndSettle();
+
+    final note = find.byKey(const ValueKey('maintenance-admin-note-boiler-1'));
+    expect(note, findsOneWidget);
+    expect(find.text(comment), findsOneWidget);
+    expect(
+      tester.getTopLeft(note).dy,
+      greaterThan(
+        tester.getTopLeft(find.text('Time for your annual boiler service.')).dy,
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('maintenance-edit-boiler-1')));
+    await tester.pumpAndSettle();
+
+    final dialogNote = find.byKey(
+      const ValueKey('maintenance-edit-admin-note'),
+    );
+    expect(dialogNote, findsOneWidget);
+    expect(
+      tester.getTopLeft(dialogNote).dy,
+      lessThan(
+        tester
+            .getTopLeft(find.byKey(const ValueKey('maintenance-message-field')))
+            .dy,
+      ),
+    );
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('maintenance-send-boiler-1')));
+    await tester.pumpAndSettle();
+
+    expect(opened, hasLength(1));
+    final body = opened.single.queryParameters['body'];
+    expect(body, 'Time for your annual boiler service.');
+    expect(body, isNot(contains(comment)));
+  });
+
   testWidgets('A maintenance message can be edited before sending', (
     tester,
   ) async {
@@ -4639,6 +5566,294 @@ void main() {
         matching: find.text('Booking details'),
       ),
       findsOneWidget,
+    );
+  });
+
+  testWidgets('Admin To-do menu opens the screen and adds an item', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final todoRepository = _TestTodoRepository();
+    await _pumpApp(tester, startAsAdmin: true, todoRepository: todoRepository);
+
+    await tester.tap(find.byKey(const ValueKey('overflow-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('menu-item-todo')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(of: find.byType(AppBar), matching: find.text('To-do')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('todo-back')), findsOneWidget);
+    expect(find.byKey(const ValueKey('todo-editor')), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('todo-editor')),
+      'Call the supplier',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('todo-save')));
+    await tester.pumpAndSettle();
+
+    expect(todoRepository.added, ['Call the supplier']);
+    expect(find.byKey(const ValueKey('todo-text-todo-0')), findsOneWidget);
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('todo-editor')))
+          .controller!
+          .text,
+      isEmpty,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('todo-back')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('service-type-dropdown')), findsOneWidget);
+  });
+
+  testWidgets('To-do checkbox toggles and shows the stored state', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final todoRepository = _TestTodoRepository(
+      items: [
+        TodoItem(
+          id: 'todo-a',
+          text: 'Replace the filter',
+          done: false,
+          createdAt: DateTime(2026, 1, 1),
+        ),
+      ],
+    );
+    await _pumpApp(tester, startAsAdmin: true, todoRepository: todoRepository);
+
+    await tester.tap(find.byKey(const ValueKey('overflow-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('menu-item-todo')));
+    await tester.pumpAndSettle();
+
+    final checkbox = find.byKey(const ValueKey('todo-check-todo-a'));
+    expect(tester.widget<Checkbox>(checkbox).value, isFalse);
+
+    await tester.tap(checkbox);
+    await tester.pumpAndSettle();
+
+    expect(todoRepository.doneUpdates, [(id: 'todo-a', done: true)]);
+    expect(tester.widget<Checkbox>(checkbox).value, isTrue);
+  });
+
+  testWidgets('To-do text tap edits in place and keeps newest first', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final todoRepository = _TestTodoRepository(
+      items: [
+        TodoItem(
+          id: 'todo-new',
+          text: 'Newer item',
+          done: false,
+          createdAt: DateTime(2026, 2, 1),
+        ),
+        TodoItem(
+          id: 'todo-old',
+          text: 'Older item',
+          done: false,
+          createdAt: DateTime(2026, 1, 1),
+        ),
+      ],
+    );
+    await _pumpApp(tester, startAsAdmin: true, todoRepository: todoRepository);
+
+    await tester.tap(find.byKey(const ValueKey('overflow-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('menu-item-todo')));
+    await tester.pumpAndSettle();
+
+    // Newest first.
+    expect(
+      tester.getTopLeft(find.text('Newer item')).dy,
+      lessThan(tester.getTopLeft(find.text('Older item')).dy),
+    );
+
+    // Tapping an item loads its text into the editor.
+    await tester.tap(find.byKey(const ValueKey('todo-text-todo-old')));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('todo-editor')))
+          .controller!
+          .text,
+      'Older item',
+    );
+
+    await tester.enterText(
+      find.byKey(const ValueKey('todo-editor')),
+      'Older item, edited',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('todo-save')));
+    await tester.pumpAndSettle();
+
+    expect(todoRepository.textUpdates, [
+      (id: 'todo-old', text: 'Older item, edited'),
+    ]);
+    expect(find.text('Older item, edited'), findsOneWidget);
+    // The edit keeps the item's place, so the newer one stays on top.
+    expect(
+      tester.getTopLeft(find.text('Newer item')).dy,
+      lessThan(tester.getTopLeft(find.text('Older item, edited')).dy),
+    );
+  });
+
+  testWidgets('Tapping the pane cancels an edit in progress', (tester) async {
+    tester.view.physicalSize = const Size(900, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final todoRepository = _TestTodoRepository(
+      items: [
+        TodoItem(
+          id: 'todo-a',
+          text: 'Replace the filter',
+          done: false,
+          createdAt: DateTime(2026, 1, 1),
+        ),
+      ],
+    );
+    await _pumpApp(tester, startAsAdmin: true, todoRepository: todoRepository);
+
+    await tester.tap(find.byKey(const ValueKey('overflow-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('menu-item-todo')));
+    await tester.pumpAndSettle();
+
+    final editor = find.byKey(const ValueKey('todo-editor'));
+    await tester.tap(find.byKey(const ValueKey('todo-text-todo-a')));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(editor).controller!.text,
+      'Replace the filter',
+    );
+
+    // Empty body space, left of the centred column.
+    await tester.tapAt(const Offset(20, 700));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<TextField>(editor).controller!.text, isEmpty);
+    expect(todoRepository.textUpdates, isEmpty);
+  });
+
+  testWidgets('To-do cross removes an item', (tester) async {
+    tester.view.physicalSize = const Size(900, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final todoRepository = _TestTodoRepository(
+      items: [
+        TodoItem(
+          id: 'todo-a',
+          text: 'Replace the filter',
+          done: false,
+          createdAt: DateTime(2026, 1, 1),
+        ),
+      ],
+    );
+    await _pumpApp(tester, startAsAdmin: true, todoRepository: todoRepository);
+
+    await tester.tap(find.byKey(const ValueKey('overflow-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('menu-item-todo')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('todo-remove-todo-a')));
+    await tester.pumpAndSettle();
+
+    expect(todoRepository.removed, ['todo-a']);
+    expect(find.byKey(const ValueKey('todo-text-todo-a')), findsNothing);
+  });
+
+  testWidgets('To-do editor mirrors for left-handed users', (tester) async {
+    tester.view.physicalSize = const Size(900, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await _pumpApp(tester, startAsAdmin: true);
+
+    await tester.tap(find.byKey(const ValueKey('overflow-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('menu-item-todo')));
+    await tester.pumpAndSettle();
+
+    final editor = find.byKey(const ValueKey('todo-editor'));
+    final save = find.byKey(const ValueKey('todo-save'));
+
+    // Right-handed: the field comes first, so Save sits to its right.
+    expect(
+      tester.getTopLeft(save).dx,
+      greaterThan(tester.getTopLeft(editor).dx),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('handedness-toggle')));
+    await tester.pumpAndSettle();
+
+    // Left-handed: the row mirrors, putting Save to the left of the field.
+    expect(tester.getTopLeft(save).dx, lessThan(tester.getTopLeft(editor).dx));
+  });
+
+  testWidgets('To-do row controls swap with handedness', (tester) async {
+    tester.view.physicalSize = const Size(900, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final todoRepository = _TestTodoRepository(
+      items: [
+        TodoItem(
+          id: 'todo-a',
+          text: 'Replace the filter',
+          done: false,
+          createdAt: DateTime(2026, 1, 1),
+        ),
+      ],
+    );
+    await _pumpApp(tester, startAsAdmin: true, todoRepository: todoRepository);
+
+    await tester.tap(find.byKey(const ValueKey('overflow-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('menu-item-todo')));
+    await tester.pumpAndSettle();
+
+    final checkbox = find.byKey(const ValueKey('todo-check-todo-a'));
+    final remove = find.byKey(const ValueKey('todo-remove-todo-a'));
+
+    // Right-handed: the cross leads and the checkbox trails.
+    expect(
+      tester.getTopLeft(remove).dx,
+      lessThan(tester.getTopLeft(checkbox).dx),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('handedness-toggle')));
+    await tester.pumpAndSettle();
+
+    // Left-handed: the row mirrors, so the checkbox leads and the cross trails.
+    expect(
+      tester.getTopLeft(checkbox).dx,
+      lessThan(tester.getTopLeft(remove).dx),
     );
   });
 }

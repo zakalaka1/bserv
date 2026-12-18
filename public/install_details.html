@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HVAC Installation Options in the GTA — GTA Gas</title>
+  <meta name="description"
+    content="Compare gas, heat pump, hybrid, and tankless options for heating, A/C, and water heaters in the GTA — what each suits and what the rebates cover." />
+  <meta name="theme-color" content="#f7f9fc" />
+  <meta property="og:title" content="HVAC Installation Options in the GTA — GTA Gas" />
+  <meta property="og:description"
+    content="A practical guide to heating, cooling, and water heater choices for GTA homeowners." />
+  <meta property="og:type" content="article" />
+
+  <!-- Set the theme before paint to avoid a light flash -->
+  <script>
+    (function () {
+      try {
+        var stored = localStorage.getItem("gtagas-theme");
+        if (stored === "dark" || (!stored && matchMedia("(prefers-color-scheme: dark)").matches)) {
+          document.documentElement.classList.add("dark");
+        }
+      } catch (e) { /* storage unavailable */}
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="js/main.js" defer></script>
+  <script src="js/glossary.js" defer></script>
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <button class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="site-menu">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 6h16" />
+          <path d="M4 12h16" />
+          <path d="M4 18h16" />
+        </svg>
+      </button>
+
+      <a href="index.html" class="brand" aria-label="GTA Gas home">
+        <span class="brand-badge" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path
+              d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+          </svg>
+        </span>
+        <span class="brand-name">GTA <span class="brand-accent">Gas</span></span>
+      </a>
+
+      <div class="header-actions">
+        <a class="header-phone" data-phone-link>
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path
+              d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+          </svg>
+          <span data-phone-number></span>
+        </a>
+
+        <button class="theme-toggle" type="button" aria-label="Toggle dark mode" aria-pressed="false">
+          <svg class="icon-moon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+            aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+          <svg class="icon-sun" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+            aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2" />
+            <path d="M12 20v2" />
+            <path d="m4.93 4.93 1.41 1.41" />
+            <path d="m17.66 17.66 1.41 1.41" />
+            <path d="M2 12h2" />
+            <path d="M20 12h2" />
+            <path d="m6.34 17.66-1.41 1.41" />
+            <path d="m19.07 4.93-1.41 1.41" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Slide-out menu -->
+  <div class="drawer" id="site-menu" aria-hidden="true">
+    <div class="drawer-backdrop" data-drawer-close aria-hidden="true"></div>
+
+    <div class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="menu-title" tabindex="-1">
+      <div class="drawer-head">
+        <p class="drawer-title" id="menu-title">Menu</p>
+        <button class="drawer-close" type="button" data-drawer-close aria-label="Close menu">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="drawer-body">
+        <nav class="drawer-section" aria-labelledby="menu-services">
+          <h2 class="drawer-heading" id="menu-services">Services</h2>
+          <ul class="drawer-links">
+            <li class="drawer-sub">
+              <button class="drawer-link drawer-sub-toggle" type="button" aria-expanded="false"
+                aria-controls="install-submenu">
+                <span>Install</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </button>
+              <ul class="drawer-sublinks" id="install-submenu" hidden>
+                <li>
+                  <a class="drawer-link drawer-sublink" href="#"><span>A/C</span></a>
+                </li>
+                <li>
+                  <a class="drawer-link drawer-sublink" href="#"><span>Boiler</span></a>
+                </li>
+                <li>
+                  <a class="drawer-link drawer-sublink" href="#"><span>Furnace / Heat pump</span></a>
+                </li>
+              </ul>
+            </li>
+            <li>
+              <a class="drawer-link" href="index.html#fix">
+                <span>Repairs</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </a>
+            </li>
+            <li>
+              <a class="drawer-link" href="index.html#emergency">
+                <span>Emergency service</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </a>
+            </li>
+            <li>
+              <a class="drawer-link" href="#">
+                <span>Maintenance plans</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </a>
+            </li>
+          </ul>
+        </nav>
+
+        <nav class="drawer-section" aria-labelledby="menu-company">
+          <h2 class="drawer-heading" id="menu-company">Company</h2>
+          <ul class="drawer-links">
+            <li>
+              <a class="drawer-link" href="#">
+                <span>About</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </a>
+            </li>
+            <li>
+              <a class="drawer-link" href="#">
+                <span>Careers</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </a>
+            </li>
+            <li>
+              <a class="drawer-link" href="#">
+                <span>Reviews</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </a>
+            </li>
+          </ul>
+        </nav>
+
+        <nav class="drawer-section" aria-labelledby="menu-support">
+          <h2 class="drawer-heading" id="menu-support">Support</h2>
+          <ul class="drawer-links">
+            <li>
+              <a class="drawer-link" href="#">
+                <span>Service area</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </a>
+            </li>
+            <li>
+              <a class="drawer-link" href="#">
+                <span>Contact</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </a>
+            </li>
+            <li>
+              <a class="drawer-link" href="#">
+                <span>FAQs</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </a>
+            </li>
+            <li>
+              <a class="drawer-link" href="#">
+                <span>Warranty</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+
+      <div class="drawer-foot">
+        <a class="drawer-call" data-phone-link>
+          <span class="drawer-call-icon" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path
+                d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+            </svg>
+          </span>
+          <span class="drawer-call-text">
+            <span class="drawer-call-label">24/7 emergency line</span>
+            <span class="drawer-call-number" data-phone-number></span>
+          </span>
+        </a>
+        <p class="drawer-note">TSSA Reg. #0000 &middot; Licensed &amp; insured</p>
+      </div>
+    </div>
+  </div>
+
+  <main class="article">
+    <div class="article-inner">
+      <a class="back-btn" href="index.html#install">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 12H5" />
+          <path d="m12 19-7-7 7-7" />
+        </svg>
+        <span>Back to services</span>
+      </a>
+
+      <article class="article-body">
+        <header class="article-head">
+          <p class="article-kicker">Install &middot; Guide</p>
+          <h1 class="article-title">HVAC installation options in the GTA</h1>
+          <p class="article-lede">Replacing a furnace, an air conditioner, or a water heater in Toronto? Compare the
+            gas, heat&#8209;pump, hybrid, and tankless routes — what each one suits, what the rebates cover, and how to
+            sequence the work.</p>
+          <ul class="article-meta">
+            <li>Updated November 2026</li>
+            <li>12 min read</li>
+            <li>GTA Gas service team</li>
+          </ul>
+        </header>
+
+        <div class="article-prose">
+          <p class="article-hint">This guide covers heating, cooling, and hot water. Tap any highlighted term for a
+            quick definition.</p>
+
+          <h2 id="heating">Home heating options</h2>
+          <p>If you are replacing a heating system in the Greater Toronto Area, the decision is no longer simply
+            &ldquo;which <button class="term" type="button" data-term="gas-furnace" aria-expanded="false"
+              aria-haspopup="dialog">furnace</button>.&rdquo; The market now offers a meaningful choice between the
+            familiar <button class="term" type="button" data-term="gas-furnace" aria-expanded="false"
+              aria-haspopup="dialog">gas furnace</button>, the rapidly improving <button class="term" type="button"
+              data-term="heat-pump" aria-expanded="false" aria-haspopup="dialog">cold&#8209;climate heat pump</button>,
+            and a hybrid approach that combines both. The right path depends largely on what is already installed in
+            your home and how you plan to use it.</p>
+
+          <h3 id="heating-choosing">What GTA homeowners are choosing</h3>
+          <p><button class="term" type="button" data-term="natural-gas" aria-expanded="false"
+              aria-haspopup="dialog">Natural gas</button> remains the dominant heating fuel in Ontario, and
+            <button class="term" type="button" data-term="gas-furnace" aria-expanded="false"
+              aria-haspopup="dialog">forced&#8209;air gas furnaces</button> are still the most common system in GTA
+            homes that have <button class="term" type="button" data-term="ductwork" aria-expanded="false"
+              aria-haspopup="dialog">ductwork</button>. That said, heat pumps are gaining ground quickly, and
+            <button class="term" type="button" data-term="hybrid-system" aria-expanded="false"
+              aria-haspopup="dialog">hybrid systems</button>—a heat pump paired with a gas furnace as backup—are
+            increasingly described as a low-risk option for homeowners replacing both heating and cooling at the same
+            time.
+          </p>
+
+          <h3 id="heating-routes">The three main routes</h3>
+
+          <h4>1. High&#8209;efficiency gas furnace (stay the course)</h4>
+          <p>If your home already has ducts and natural gas, a modern <button class="term" type="button"
+              data-term="condensing-furnace" aria-expanded="false" aria-haspopup="dialog">condensing furnace</button>
+            is the most straightforward replacement. It delivers strong heat on the coldest nights, has a long service
+            life, and requires minimal changes to your existing setup. The main limitation is that it does not cool
+            your home, so an air conditioner remains a separate consideration, and a stand-alone furnace replacement
+            typically does not qualify for significant rebates.</p>
+          <p>This is often the sensible choice if your existing furnace is relatively new, your home is large and
+            difficult to seal, or your <button class="term" type="button" data-term="electrical-service"
+              aria-expanded="false" aria-haspopup="dialog">electrical service</button> is limited.</p>
+
+          <h4>2. Cold&#8209;climate heat pump (full electrification)</h4>
+          <p>A cold-climate air-source heat pump <button class="term" type="button" data-term="heat-transfer"
+              aria-expanded="false" aria-haspopup="dialog">moves heat</button> rather than burning fuel, and modern
+            <button class="term" type="button" data-term="inverter" aria-expanded="false"
+              aria-haspopup="dialog">inverter&#8209;driven</button> models hold usable capacity well below
+            &minus;20&nbsp;&deg;C. Importantly, it also provides air conditioning, replacing two pieces of equipment
+            with one. Heat pumps currently sit at the top of the available rebate band, which narrows the cost gap
+            against a furnace-plus-air-conditioner comparison.
+          </p>
+          <p>This route tends to make the most sense for homes with a tight building envelope, adequate electrical
+            service, and existing ductwork that can accommodate the higher airflow a heat pump requires.</p>
+
+          <h4>3. Hybrid system (heat pump + gas furnace)</h4>
+          <p>For many GTA homes, a hybrid is the pragmatic middle path: the heat pump handles the bulk of the heating
+            season efficiently and provides summer cooling, while the gas furnace provides backup during deep cold
+            snaps. This preserves the reliability of gas backup without sacrificing the efficiency and rebate
+            eligibility of a heat pump. Local utility programs have included hybrid systems alongside full heat pumps
+            when studying real-world performance in Toronto homes.</p>
+
+          <h3 id="heating-radiators">If you have radiators and a boiler</h3>
+          <p>Homes with existing hydronic systems—cast iron radiators or in-floor tubing—face a different calculation.
+            Converting to forced air requires installing ductwork, which is invasive and costly in a finished home.</p>
+          <p>The most economical path is usually to replace the <button class="term" type="button" data-term="boiler"
+              aria-expanded="false" aria-haspopup="dialog">boiler</button> with a <button class="term" type="button"
+              data-term="condensing-boiler" aria-expanded="false" aria-haspopup="dialog">high&#8209;efficiency
+              condensing model</button> and retain the radiators, often pairing it with <button class="term"
+              type="button" data-term="mini-split" aria-expanded="false" aria-haspopup="dialog">ductless
+              mini&#8209;splits</button> for summer cooling. This approach delivers meaningful fuel savings and full
+            cooling without requiring an electrical service upgrade.</p>
+          <p>Full electrification of a radiator home is possible using an <button class="term" type="button"
+              data-term="air-to-water" aria-expanded="false" aria-haspopup="dialog">air&#8209;to&#8209;water heat
+              pump</button>, but the total scope—including electrical work, a service upgrade, the heat pump, backup,
+            and weatherization—represents a major renovation rather than a simple equipment swap. Homeowners
+            considering this route should plan for it as a long-term project.</p>
+
+          <h3 id="heating-rebates">Key rebates and resources</h3>
+          <div class="article-table-wrap">
+            <table class="article-table">
+              <caption class="article-table-caption">Heating incentives at a glance</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Program</th>
+                  <th scope="col">What it covers</th>
+                  <th scope="col">Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Ontario Home Renovation Savings Program</th>
+                  <td>Cold-climate air-source heat pump</td>
+                  <td>Rebate amount scales with system size</td>
+                </tr>
+                <tr>
+                  <th scope="row">Ontario Home Renovation Savings Program</th>
+                  <td>Ground-source heat pump</td>
+                  <td>Higher tier than air-source</td>
+                </tr>
+                <tr>
+                  <th scope="row">Ontario Home Renovation Savings Program</th>
+                  <td>Heat pump water heater</td>
+                  <td>Fixed rebate</td>
+                </tr>
+                <tr>
+                  <th scope="row">Canada Greener Homes Loan</th>
+                  <td>Interest-free financing</td>
+                  <td>For eligible retrofits</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="article-note"><strong>Important note:</strong> The Enbridge Home Efficiency Rebate Plus (HER+)
+            program closed to new applications at the end of 2025 and is not available for 2026 projects. Some
+            third-party sites still reference it, so verify current program status before budgeting.</p>
+          <p class="article-links-label">Useful links</p>
+          <ul class="article-list">
+            <li>Save on Energy Home Renovation Savings: <a class="link"
+                href="https://saveonenergy.ca/homerenovationsavings" target="_blank"
+                rel="noopener">saveonenergy.ca/homerenovationsavings</a></li>
+            <li>City of Toronto BetterHomesTO and free energy coaching: <a class="link" href="https://toronto.ca/"
+                target="_blank" rel="noopener">toronto.ca</a> (search &ldquo;Furnace Upgrade Program&rdquo;)</li>
+            <li>Toronto Hydro Cleantech Services Directory (for finding qualified contractors)</li>
+          </ul>
+
+          <h3 id="heating-timing">A note on timing and sequencing</h3>
+          <p>If you are pursuing rebates, confirm eligibility before purchasing equipment. Heat pumps must appear on
+            Natural Resources Canada's qualified products list. For older properties, an <button class="term"
+              type="button" data-term="electrical-service" aria-expanded="false" aria-haspopup="dialog">electrical
+              assessment</button> should come before any heat pump commitment, since
+            aging wiring may not safely carry the continuous load of a cold-climate heat pump.</p>
+          <p>For most GTA homeowners with ducts and gas, the practical decision comes down to a straightforward furnace
+            replacement versus a hybrid system that adds heat pump capacity now or when the air conditioner reaches end
+            of life. For radiator homes, a high-efficiency boiler remains the rational baseline. And for any home
+            replacing both heating and cooling at once, a heat pump deserves serious comparison against the
+            furnace-plus-air-conditioner status quo.</p>
+
+          <h2 id="cooling">Air conditioning options</h2>
+          <p>If you are thinking about summer cooling in the Greater Toronto Area, the decision is no longer simply
+            &ldquo;central air or nothing.&rdquo; The market now offers conventional central air conditioners,
+            <button class="term" type="button" data-term="mini-split" aria-expanded="false"
+              aria-haspopup="dialog">ductless mini&#8209;split systems</button>, and <button class="term" type="button"
+              data-term="heat-pump" aria-expanded="false" aria-haspopup="dialog">cold&#8209;climate heat pumps</button>
+            that cool in summer and heat in winter. The right path depends on your home's existing HVAC
+            infrastructure, its electrical capacity, and whether you plan to replace your heating system in the next
+            few years.
+          </p>
+
+          <h3 id="cooling-have">What GTA homeowners currently have</h3>
+          <p>Central air conditioning is widespread in the GTA. Provincial residential end-use data shows that roughly
+            85 percent of single-family homes in the Toronto area rely on central air as their primary cooling
+            equipment, and about 83 percent of Ontario households overall have some form of air conditioning. For most
+            GTA homes with ductwork, replacing an air conditioner is therefore a like-for-like decision rather than a
+            system redesign.</p>
+          <p>That said, heat pumps are shifting the landscape. A Toronto Hydro pilot program filled its 200-household
+            capacity within a month, with about half of participants receiving cold-climate air-source heat pumps and
+            the other half receiving hybrid systems pairing a heat pump with a gas furnace. Interest in &ldquo;one
+            machine for both seasons&rdquo; is clearly growing.</p>
+
+          <ul class="fact-grid">
+            <li class="fact">
+              <span class="fact-value">85%</span>
+              <span class="fact-label">of Toronto single-family homes cool with central air</span>
+            </li>
+            <li class="fact">
+              <span class="fact-value">83%</span>
+              <span class="fact-label">of Ontario households have some form of A/C</span>
+            </li>
+            <li class="fact">
+              <span class="fact-value">&minus;20&nbsp;&deg;C</span>
+              <span class="fact-label">cold-climate heat pumps keep usable capacity</span>
+            </li>
+          </ul>
+
+          <h3 id="cooling-routes">The three main routes</h3>
+
+          <h4>1. High&#8209;efficiency central air conditioner (the conventional route)</h4>
+          <p>If your home already has ducts and your existing heating equipment is in good condition and not due for
+            replacement soon, a high-efficiency central air conditioner is the most direct choice. Higher <button
+              class="term" type="button" data-term="seer2" aria-expanded="false" aria-haspopup="dialog">SEER2
+              ratings</button> translate into lower summer electricity use. A typical installation includes the
+            outdoor condenser, a matched indoor coil, refrigerant lines, electrical connections, and a thermostat.</p>
+          <p>This route suits homeowners whose furnace still has years of life left, who are not ready to electrify,
+            and who want to keep the project scope contained. The limitation is that the air conditioner only cools;
+            winter heating stays with the existing equipment, and a stand-alone air conditioner replacement generally
+            does not qualify for major rebates.</p>
+
+          <h4>2. Ductless mini&#8209;split system</h4>
+          <p>For older homes without ducts—such as the pre-war brick houses common in midtown Toronto—or for
+            homeowners who only want to cool specific rooms, a <button class="term" type="button" data-term="mini-split"
+              aria-expanded="false" aria-haspopup="dialog">ductless mini&#8209;split</button> is the more practical
+            option. A single-zone system installs with relatively little disruption and does not require whole-home
+            ductwork. Multi-zone systems allow independent temperature control room by room.</p>
+          <p>A key advantage: most modern mini-splits are technically heat pumps and can both cool and heat. If you
+            choose a cold-climate rated model, it can provide usable heat in winter as well, effectively addressing
+            both seasons with one system. For a home with radiator heating, this is a way to gain summer comfort
+            without tearing out the existing hydronic system.</p>
+
+          <h4>3. Cold&#8209;climate heat pump (heating and cooling in one)</h4>
+          <p>If you happen to be replacing both heating and cooling equipment within the next year or two, a
+            <button class="term" type="button" data-term="heat-pump" aria-expanded="false"
+              aria-haspopup="dialog">cold&#8209;climate heat pump</button> deserves serious consideration. One unit
+            replaces the air conditioner and either the furnace or its role in a hybrid setup, and modern cold-climate
+            models still deliver useful capacity below &minus;20&nbsp;&deg;C in the GTA climate.
+          </p>
+          <p>From a rebate standpoint, heat pumps currently occupy the strongest position. Ontario's Home Renovation
+            Savings Program offers substantial support for qualifying <button class="term" type="button"
+              data-term="heat-pump" aria-expanded="false" aria-haspopup="dialog">cold&#8209;climate air&#8209;source
+              heat pumps</button>, while a stand-alone central air conditioner generally falls outside the main
+            incentive tiers. The Canada Greener Homes Loan explicitly lists air conditioners as ineligible, while heat
+            pumps qualify. In practice, this means a two-step &ldquo;air conditioner now, furnace later&rdquo; plan
+            captures far less incentive value than installing a heat pump in one pass.</p>
+
+          <h3 id="cooling-electrical">Electrical capacity: an underrated prerequisite</h3>
+          <p>Whether you choose central air or a heat pump, electrical capacity should be confirmed early. Many older
+            GTA homes still have only 60-amp or 100-amp service. A central air conditioner typically needs a dedicated
+            208/230V circuit; a heat pump—especially one with electric backup—may require a 200-amp upgrade. Electrical
+            upgrades are separate from the HVAC installation, must be done by a licensed electrician, and should be
+            explicitly stated as included or excluded at the quoting stage.</p>
+          <p>For ductless systems, a single-zone unit usually needs only a dedicated breaker, but if the panel is full
+            or service capacity is insufficient, the same budgeting caveat applies.</p>
+
+          <h3 id="cooling-rebates">Rebates and resources</h3>
+          <div class="article-table-wrap">
+            <table class="article-table">
+              <caption class="article-table-caption">Cooling incentives at a glance</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Program</th>
+                  <th scope="col">What it covers</th>
+                  <th scope="col">Key note</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Ontario Home Renovation Savings Program</th>
+                  <td>Cold-climate air-source heat pump</td>
+                  <td>Rebate scales with system size</td>
+                </tr>
+                <tr>
+                  <th scope="row">Canada Greener Homes Loan</th>
+                  <td>Eligible deep retrofits (including heat pumps)</td>
+                  <td>Interest-free financing; stand-alone air conditioners do not qualify</td>
+                </tr>
+                <tr>
+                  <th scope="row">Toronto Hydro programs</th>
+                  <td>Cold-climate heat pumps and hybrid systems</td>
+                  <td>Pilot currently full, but signals direction</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="article-links-label">Useful links</p>
+          <ul class="article-list">
+            <li>Save on Energy Home Renovation Savings: <a class="link"
+                href="https://saveonenergy.ca/homerenovationsavings" target="_blank" rel="noopener">saveonenergy.ca</a>
+            </li>
+            <li>Natural Resources Canada qualified products list (to confirm a heat pump model's rebate
+              eligibility)</li>
+          </ul>
+          <p class="article-note"><strong>Note:</strong> Incentive programs are adjusted periodically. Some third-party
+            sites still reference older programs (such as the closed HER+) that may no longer apply. Confirm the
+            current eligible list on official channels before signing anything.</p>
+
+          <h3 id="cooling-decision">Decision guidance</h3>
+          <p>For most GTA homeowners with ducts and a serviceable furnace, the most economical move is to replace a
+            failed air conditioner with a high-efficiency central unit. If you are also weighing a heating equipment
+            replacement in the next few years, going directly to a cold-climate heat pump—one machine for both
+            seasons—usually offers a stronger position on rebates and long-term operating cost.</p>
+          <p>For older homes with radiator heating, a ductless cold-climate heat pump is a low-intrusion solution: no
+            whole-home ductwork, summer cooling, and a winter role as a supplement or backup to the radiator system.
+            Where electrical capacity allows, this is a more rational choice than installing ductwork solely for air
+            conditioning.</p>
+
+          <h2 id="water-heaters">Water heater options</h2>
+          <p>If you are replacing a <button class="term" type="button" data-term="water-heater" aria-expanded="false"
+              aria-haspopup="dialog">water heater</button> in the Greater Toronto Area, the choice is broader than it
+            once was. The familiar gas storage tank remains the default in most homes with natural gas service, but
+            <button class="term" type="button" data-term="tankless" aria-expanded="false"
+              aria-haspopup="dialog">tankless units</button> and <button class="term" type="button"
+              data-term="heat-pump-water-heater" aria-expanded="false" aria-haspopup="dialog">heat pump water
+              heaters</button> have become genuine alternatives depending on your household's hot water habits, your
+            basement conditions, and whether you are willing to navigate the rebate process.
+          </p>
+
+          <h3 id="water-have">What GTA homeowners currently have</h3>
+          <p><button class="term" type="button" data-term="storage-tank" aria-expanded="false"
+              aria-haspopup="dialog">Gas storage tanks</button> are the most common water heater type in GTA homes
+            connected to natural gas, and for good reason: they are inexpensive to install, recover quickly, and are
+            simple to service. Standard <button class="term" type="button" data-term="electric-storage-tank"
+              aria-expanded="false" aria-haspopup="dialog">electric storage tanks</button> remain the fallback for
+            condos and homes without gas service, though they cost noticeably more to operate.</p>
+          <p><button class="term" type="button" data-term="tankless" aria-expanded="false"
+              aria-haspopup="dialog">Tankless gas units</button> have gained steady traction among larger households
+            seeking endless hot water and a longer service life, while heat pump water heaters remain a smaller but
+            growing segment, driven largely by their low operating cost and rebate eligibility.</p>
+
+          <h3 id="water-routes">The main routes</h3>
+
+          <h4>1. Gas storage tank (stay the course)</h4>
+          <p>If your home already has natural gas and your current tank is reaching end of life, a like-for-like
+            replacement is the most straightforward path. A standard atmospheric or power-vent gas tank recovers faster
+            than electric, handles simultaneous demand reasonably well for a typical family, and keeps installation
+            simple. Efficiency ratings for conventional gas tanks sit in a moderate range, with <button class="term"
+              type="button" data-term="condensing-water-heater" aria-expanded="false" aria-haspopup="dialog">condensing
+              tank models</button> offering an improvement at a higher upfront
+            cost.</p>
+          <p>This is often the sensible choice if your household is not especially large, your mechanical space is
+            limited, or you want to avoid the added maintenance and venting considerations of tankless.</p>
+
+          <h4>2. Gas tankless</h4>
+          <p>A tankless unit heats water on demand, eliminating standby losses and freeing up floor space. It delivers
+            continuous hot water limited only by flow rate, and its service life is generally longer than a storage
+            tank's. For households with multiple bathrooms and overlapping hot water use, tankless can be a strong
+            fit.</p>
+          <p>The caveats are practical rather than theoretical. Tankless units often require a gas line upsizing, since
+            older homes were piped for the modest draw of a storage tank. <button class="term" type="button"
+              data-term="condensing-tankless-water-heater" aria-expanded="false" aria-haspopup="dialog">Condensing
+              tankless
+              models</button> need a <button class="term" type="button" data-term="condensate-drain"
+              aria-expanded="false" aria-haspopup="dialog">condensate drain</button>, and <button class="term"
+              type="button" data-term="descaling" aria-expanded="false" aria-haspopup="dialog">annual
+              descaling</button> is recommended to manage scale buildup, particularly in areas with harder water. Most
+            importantly, tankless capacity is rated on temperature rise, and GTA inlet water is cold in winter—sizing
+            must account for the coldest case, not summer ratings.</p>
+
+          <h4>3. Heat pump water heater (HPWH)</h4>
+          <p>A <button class="term" type="button" data-term="heat-pump-water-heater" aria-expanded="false"
+              aria-haspopup="dialog">heat pump water heater</button> moves heat from the surrounding air into the tank
+            rather than generating heat directly, which is why its efficiency is several times that of a standard
+            electric element. Operating costs are the lowest of any water heater type, and the unit qualifies for the
+            province's heat pump water heater rebate.</p>
+          <p>The placement requirements are the main constraint. A heat pump water heater needs sufficient ambient air
+            volume—typically an unfinished basement rather than a tight utility closet—and it cools and dehumidifies
+            the surrounding space as a byproduct. It also needs a condensate drain and usually a dedicated circuit. In a
+            finished or cramped mechanical room, these conditions may not be met.</p>
+
+          <h4>4. Standard electric tank</h4>
+          <p>Where natural gas is unavailable, a standard electric storage tank is the lowest-cost installation and
+            requires no venting. The trade-off is operating cost: at Ontario electricity rates, a resistance electric
+            tank generally runs more than a gas tank. It remains a practical choice for condos and smaller homes where
+            gas service is not an option and a heat pump water heater cannot be accommodated.</p>
+
+          <h3 id="water-combi">If you have a combi boiler</h3>
+          <p>Homes with a <button class="term" type="button" data-term="combi-boiler" aria-expanded="false"
+              aria-haspopup="dialog">combi boiler</button> have already eliminated the separate water heater: the combi
+            provides domestic hot water on demand as part of the same appliance. In that case, water heater replacement
+            is not a separate decision—the combi's domestic hot water performance and its maintenance requirements
+            (including possible descaling of the domestic heat exchanger) become part of the boiler's service
+            schedule.</p>
+
+          <h3 id="water-rebates">Rebates and resources</h3>
+          <div class="article-table-wrap">
+            <table class="article-table">
+              <caption class="article-table-caption">Water heater incentives at a glance</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Program</th>
+                  <th scope="col">What it covers</th>
+                  <th scope="col">Key note</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Ontario Home Renovation Savings Program</th>
+                  <td>Heat pump water heater (ENERGY STAR certified)</td>
+                  <td>Rebate available through the assessment stream, which requires a home energy assessment and at
+                    least one additional eligible upgrade</td>
+                </tr>
+                <tr>
+                  <th scope="row">Ontario Home Renovation Savings Program</th>
+                  <td>Standard gas or electric storage tank, gas tankless</td>
+                  <td>No active rebate for these categories in 2026</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="article-links-label">Useful links</p>
+          <ul class="article-list">
+            <li>Save on Energy Home Renovation Savings: <a class="link"
+                href="https://saveonenergy.ca/homerenovationsavings" target="_blank" rel="noopener">saveonenergy.ca</a>
+            </li>
+            <li>Natural Resources Canada qualified products list (to confirm heat pump water heater eligibility)</li>
+          </ul>
+          <p class="article-note"><strong>Note:</strong> Rebate program details are adjusted periodically. The former
+            Enbridge HER+ program has closed, and some third-party sites still reference it. Confirm current
+            eligibility on official channels before committing to a purchase.</p>
+
+          <h3 id="water-sizing">A note on sizing and maintenance</h3>
+          <p>Tank sizing is based on household size and peak demand, not simply bathroom count, while tankless sizing
+            is based on flow rate at the winter temperature rise. For any gas appliance, installation must be performed
+            by a TSSA-certified technician. Storage tanks benefit from <button class="term" type="button"
+              data-term="flushing" aria-expanded="false" aria-haspopup="dialog">periodic flushing</button> to manage
+            sediment, and tankless units require <button class="term" type="button" data-term="descaling"
+              aria-expanded="false" aria-haspopup="dialog">annual descaling</button> to maintain performance.</p>
+
+          <h3 id="water-decision">Decision guidance</h3>
+          <p>For most GTA homeowners with natural gas and a conventional household, replacing a failed storage tank
+            with another gas tank is the lowest-friction choice. If your household has high simultaneous hot water
+            demand and you plan to stay in the home long-term, a gas tankless unit is worth considering, provided the
+            gas line and venting are assessed upfront.</p>
+          <p>If you have an unfinished basement with adequate air volume and want the lowest operating cost, a heat pump
+            water heater is the strongest option on efficiency grounds, and it is the only water heater with a
+            meaningful provincial rebate in 2026. Where gas is unavailable and a heat pump cannot fit, a standard
+            electric tank remains the practical baseline.</p>
+
+          <blockquote class="article-quote">
+            <p>The right system depends less on the brochure and more on what is already in your home — the ducts, the
+              panel, and the fuel line.</p>
+            <cite>GTA Gas service team</cite>
+          </blockquote>
+
+          <aside class="article-cta">
+            <h2>Ready to plan the install?</h2>
+            <p>Tell us what you run now and we will map the routes — and the rebates — for your home, then quote before
+              any work starts.</p>
+            <div class="article-cta-actions">
+              <a href="#" class="btn btn--solid">
+                <span>Get a free quote</span>
+              </a>
+              <a class="btn btn--ghost" data-phone-link>
+                <span data-phone-call></span>
+              </a>
+            </div>
+          </aside>
+        </div>
+      </article>
+
+      <a class="back-btn back-btn--end" href="index.html#install">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 12H5" />
+          <path d="m12 19-7-7 7-7" />
+        </svg>
+        <span>Back to services</span>
+      </a>
+    </div>
+  </main>
+
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a href="index.html" class="brand" aria-label="GTA Gas home">
+            <span class="brand-badge" aria-hidden="true">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path
+                  d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+              </svg>
+            </span>
+            <span class="brand-name">GTA <span class="brand-accent">Gas</span></span>
+          </a>
+          <p class="footer-tagline">Heating, cooling, and 24/7 emergency service for Toronto and the GTA.</p>
+
+          <div class="footer-social">
+            <a href="#" class="social-link" aria-label="Facebook">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                aria-hidden="true">
+                <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+              </svg>
+            </a>
+            <a href="#" class="social-link" aria-label="Instagram">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                aria-hidden="true">
+                <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+              </svg>
+            </a>
+            <a href="#" class="social-link" aria-label="X (Twitter)">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"
+                stroke="none" aria-hidden="true">
+                <path
+                  d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+              </svg>
+            </a>
+            <a href="#" class="social-link" aria-label="LinkedIn">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                aria-hidden="true">
+                <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
+                <rect width="4" height="12" x="2" y="9" />
+                <circle cx="4" cy="4" r="2" />
+              </svg>
+            </a>
+            <a href="#" class="social-link" aria-label="YouTube">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                aria-hidden="true">
+                <path
+                  d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" />
+                <path d="m10 15 5-3-5-3z" />
+              </svg>
+            </a>
+          </div>
+        </div>
+
+        <nav class="footer-col" aria-labelledby="footer-services">
+          <h3 class="footer-heading" id="footer-services">Services</h3>
+          <ul class="footer-links">
+            <li><a href="index.html#install">Install</a></li>
+            <li><a href="index.html#fix">Repairs</a></li>
+            <li><a href="index.html#emergency">Emergency service</a></li>
+            <li><a href="#">Maintenance plans</a></li>
+          </ul>
+        </nav>
+
+        <nav class="footer-col" aria-labelledby="footer-company">
+          <h3 class="footer-heading" id="footer-company">Company</h3>
+          <ul class="footer-links">
+            <li><a href="#">About</a></li>
+            <li><a href="#">Careers</a></li>
+            <li><a href="#">Reviews</a></li>
+          </ul>
+        </nav>
+
+        <nav class="footer-col" aria-labelledby="footer-support">
+          <h3 class="footer-heading" id="footer-support">Support</h3>
+          <ul class="footer-links">
+            <li><a href="#">Service area</a></li>
+            <li><a href="#">Contact</a></li>
+            <li><a href="#">FAQs</a></li>
+            <li><a href="#">Warranty</a></li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+
+    <div class="footer-lower">
+      <div class="footer-bottom">
+        <p>&copy; 2026 GTA Gas. All rights reserved.</p>
+        <p class="footer-meta">TSSA Reg. #0000 &middot; Licensed &amp; insured</p>
+        <ul class="footer-legal">
+          <li><a href="#">Privacy</a></li>
+          <li><a href="#">Terms</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+</body>
+
+</html>

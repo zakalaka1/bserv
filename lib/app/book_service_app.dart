@@ -8,10 +8,15 @@ import '../data/blocked_phones/blocked_phone_repository.dart';
 import '../data/content/business_content_repository.dart';
 import '../data/content/work_notes_repository.dart';
 import '../data/maintenance/maintenance_reminder_repository.dart';
+import '../data/todo/todo_repository.dart';
 import '../data/user/user_settings_repository.dart';
 import '../l10n/app_localizations.dart';
 import '../services/auth_gateway.dart';
 import 'book_service_shell.dart';
+import 'host_theme_stub.dart'
+    if (dart.library.js_interop) 'host_theme_web.dart'
+    as host_theme;
+import 'web_mobile_gate.dart';
 
 /// The Material 3 seed colour: a natural-gas flame blue that tints the
 /// whole app's accent palette in both light and dark mode.
@@ -26,6 +31,7 @@ class BookServiceApp extends StatefulWidget {
     required this.businessContentRepository,
     required this.workNotesRepository,
     required this.maintenanceRepository,
+    required this.todoRepository,
     required this.userSettingsRepository,
   });
 
@@ -35,6 +41,7 @@ class BookServiceApp extends StatefulWidget {
   final BusinessContentRepository businessContentRepository;
   final WorkNotesRepository workNotesRepository;
   final MaintenanceReminderRepository maintenanceRepository;
+  final TodoRepository todoRepository;
   final UserSettingsRepository userSettingsRepository;
 
   @override
@@ -49,6 +56,8 @@ class _BookServiceAppState extends State<BookServiceApp> {
   StreamSubscription<UserSettings>? _settingsSubscription;
   // The account the settings subscription belongs to; null while signed out.
   String? _settingsUserId;
+  // Removes the host-theme listener installed when the web shell embeds the app.
+  host_theme.HostThemeUnsubscribe? _hostThemeUnsubscribe;
 
   @override
   void initState() {
@@ -66,10 +75,21 @@ class _BookServiceAppState extends State<BookServiceApp> {
         _watchUserSettings(value.userId);
       });
     });
+
+    // When the app is embedded in the marketing site's booking shell, the
+    // surrounding page owns the light/dark toggle; follow it. No-op natively.
+    _hostThemeUnsubscribe = host_theme.listenForHostTheme((isDark) {
+      final next = isDark ? ThemeMode.dark : ThemeMode.light;
+      if (!mounted || _themeMode == next) {
+        return;
+      }
+      setState(() => _themeMode = next);
+    });
   }
 
   @override
   void dispose() {
+    _hostThemeUnsubscribe?.call();
     _authSubscription?.cancel();
     _settingsSubscription?.cancel();
     super.dispose();
@@ -167,18 +187,23 @@ class _BookServiceAppState extends State<BookServiceApp> {
         ),
         useMaterial3: true,
       ),
-      home: BookServiceShell(
-        isAdminLoggedIn: _authState.isAdmin,
-        isAuthenticated: _authState.isAuthenticated,
-        authGateway: widget.authGateway,
-        appointmentRepository: widget.appointmentRepository,
-        blockedPhoneRepository: widget.blockedPhoneRepository,
-        businessContentRepository: widget.businessContentRepository,
-        workNotesRepository: widget.workNotesRepository,
-        maintenanceRepository: widget.maintenanceRepository,
-        isLeftHanded: _isLeftHanded,
-        onToggleHandedness: _toggleHandedness,
-        onToggleTheme: _toggleTheme,
+      // Phones that reach the web build get the "download the app" page
+      // instead of the full app; desktop screens see the app itself.
+      home: WebMobileGate(
+        child: BookServiceShell(
+          isAdminLoggedIn: _authState.isAdmin,
+          isAuthenticated: _authState.isAuthenticated,
+          authGateway: widget.authGateway,
+          appointmentRepository: widget.appointmentRepository,
+          blockedPhoneRepository: widget.blockedPhoneRepository,
+          businessContentRepository: widget.businessContentRepository,
+          workNotesRepository: widget.workNotesRepository,
+          maintenanceRepository: widget.maintenanceRepository,
+          todoRepository: widget.todoRepository,
+          isLeftHanded: _isLeftHanded,
+          onToggleHandedness: _toggleHandedness,
+          onToggleTheme: _toggleTheme,
+        ),
       ),
     );
   }

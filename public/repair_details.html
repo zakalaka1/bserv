@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Repairs &amp; Seasonal Tune-Ups in the GTA — GTA Gas</title>
+  <meta name="description"
+    content="What actually needs attention on a furnace, air conditioner, or water heater — the common failure points, what a seasonal tune-up covers, and when to repair rather than replace." />
+  <meta name="theme-color" content="#f7f9fc" />
+  <meta property="og:title" content="Repairs &amp; Seasonal Tune-Ups in the GTA — GTA Gas" />
+  <meta property="og:description"
+    content="A practical guide to furnace, A/C, and water heater repairs and seasonal maintenance for GTA homeowners." />
+  <meta property="og:type" content="article" />
+
+  <!-- Set the theme before paint to avoid a light flash -->
+  <script>
+    (function () {
+      try {
+        var stored = localStorage.getItem("gtagas-theme");
+        if (stored === "dark" || (!stored && matchMedia("(prefers-color-scheme: dark)").matches)) {
+          document.documentElement.classList.add("dark");
+        }
+      } catch (e) { /* storage unavailable */ }
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="js/main.js" defer></script>
+  <script src="js/glossary.js" defer></script>
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <button class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="site-menu">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 6h16" />
+          <path d="M4 12h16" />
+          <path d="M4 18h16" />
+        </svg>
+      </button>
+
+      <a href="index.html" class="brand" aria-label="GTA Gas home">
+        <span class="brand-badge" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path
+              d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+          </svg>
+        </span>
+        <span class="brand-name">GTA <span class="brand-accent">Gas</span></span>
+      </a>
+
+      <div class="header-actions">
+        <a class="header-phone" data-phone-link>
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path
+              d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+          </svg>
+          <span data-phone-number></span>
+        </a>
+
+        <button class="theme-toggle" type="button" aria-label="Toggle dark mode" aria-pressed="false">
+          <svg class="icon-moon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+            aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+          <svg class="icon-sun" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+            aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2" />
+            <path d="M12 20v2" />
+            <path d="m4.93 4.93 1.41 1.41" />
+            <path d="m17.66 17.66 1.41 1.41" />
+            <path d="M2 12h2" />
+            <path d="M20 12h2" />
+            <path d="m6.34 17.66-1.41 1.41" />
+            <path d="m19.07 4.93-1.41 1.41" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <!-- Slide-out menu -->
+  <div class="drawer" id="site-menu" aria-hidden="true">
+    <div class="drawer-backdrop" data-drawer-close aria-hidden="true"></div>
+
+    <div class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="menu-title" tabindex="-1">
+      <div class="drawer-head">
+        <p class="drawer-title" id="menu-title">Menu</p>
+        <button class="drawer-close" type="button" data-drawer-close aria-label="Close menu">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="drawer-body">
+        <nav class="drawer-section" aria-labelledby="menu-services">
+          <h2 class="drawer-heading" id="menu-services">Services</h2>
+          <ul class="drawer-links">
+            <li class="drawer-sub">
+              <button class="drawer-link drawer-sub-toggle" type="button" aria-expanded="false"
+                aria-controls="install-submenu">
+                <span>Install</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </button>
+              <ul class="drawer-sublinks" id="install-submenu" hidden>
+                <li>
+                  <a class="drawer-link drawer-sublink" href="#"><span>A/C</span></a>
+                </li>
+                <li>
+                  <a class="drawer-link drawer-sublink" href="#"><span>Boiler</span></a>
+                </li>
+                <li>
+                  <a class="drawer-link drawer-sublink" href="#"><span>Furnace / Heat pump</span></a>
+                </li>
+              </ul>
+            </li>
+            <li>
+              <a class="drawer-link" href="index.html#fix">
+                <span>Repairs</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </a>
+            </li>
+            <li>
+              <a class="drawer-link" href="index.html#emergency">
+                <span>Emergency service</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </a>
+            </li>
+            <li>
+              <a class="drawer-link" href="#">
+                <span>Maintenance plans</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </a>
+            </li>
+          </ul>
+        </nav>
+        <nav class="drawer-section" aria-labelledby="menu-company">
+          <h2 class="drawer-heading" id="menu-company">Company</h2>
+          <ul class="drawer-links">
+            <li>
+              <a class="drawer-link" href="#">
+                <span>About</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </a>
+            </li>
+            <li>
+              <a class="drawer-link" href="#">
+                <span>Careers</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </a>
+            </li>
+            <li>
+              <a class="drawer-link" href="#">
+                <span>Reviews</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </a>
+            </li>
+          </ul>
+        </nav>
+
+        <nav class="drawer-section" aria-labelledby="menu-support">
+          <h2 class="drawer-heading" id="menu-support">Support</h2>
+          <ul class="drawer-links">
+            <li>
+              <a class="drawer-link" href="#">
+                <span>Service area</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </a>
+            </li>
+            <li>
+              <a class="drawer-link" href="#">
+                <span>Contact</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </a>
+            </li>
+            <li>
+              <a class="drawer-link" href="#">
+                <span>FAQs</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </a>
+            </li>
+            <li>
+              <a class="drawer-link" href="#">
+                <span>Warranty</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+
+      <div class="drawer-foot">
+        <a class="drawer-call" data-phone-link>
+          <span class="drawer-call-icon" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path
+                d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+            </svg>
+          </span>
+          <span class="drawer-call-text">
+            <span class="drawer-call-label">24/7 emergency line</span>
+            <span class="drawer-call-number" data-phone-number></span>
+          </span>
+        </a>
+        <p class="drawer-note">TSSA Reg. #0000 &middot; Licensed &amp; insured</p>
+      </div>
+    </div>
+  </div>
+  <main class="article">
+    <div class="article-inner">
+      <a class="back-btn" href="index.html#fix">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 12H5" />
+          <path d="m12 19-7-7 7-7" />
+        </svg>
+        <span>Back to services</span>
+      </a>
+
+      <article class="article-body article-body--fix">
+        <header class="article-head">
+          <p class="article-kicker">Repairs &middot; Guide</p>
+          <h1 class="article-title">Repairs and seasonal tune&#8209;ups in the GTA</h1>
+          <p class="article-lede">A furnace, an air conditioner, or a water heater rarely fails without warning. This
+            guide covers what actually wears out, what a seasonal tune&#8209;up should include, and how to judge repair
+            against replacement.</p>
+          <ul class="article-meta">
+            <li>Updated November 2026</li>
+            <li>11 min read</li>
+            <li>GTA Gas service team</li>
+          </ul>
+        </header>
+
+        <div class="article-prose">
+          <p class="article-hint">This guide covers heating, cooling, and hot water service. Tap any highlighted term
+            for a quick definition.</p>
+
+          <h2 id="heating">Furnace repair and tune&#8209;ups</h2>
+          <p>A heating system rarely fails without warning. Most breakdowns trace back to a small component that
+            degraded quietly over months &mdash; a flame sensor coated with oxide, a capacitor losing its charge, or a
+            blower wheel caked with dust. For GTA homeowners the practical question is not whether maintenance matters,
+            but which items actually need attention, and when to call for repair rather than replacement.</p>
+
+          <h3 id="heating-failures">Common failure points and adjustments</h3>
+
+          <h4>Ignition and flame&#8209;proving components</h4>
+          <p>The flame sensor is one of the most frequent culprits behind no&#8209;heat calls. It sits in the burner
+            flame and proves combustion is occurring; a thin oxide film is enough to make the furnace light and then
+            shut down seconds later, repeatedly. Cleaning it is a routine service item. Hot&#8209;surface igniters
+            also degrade over time and can crack, leaving the furnace unable to light at all.</p>
+
+          <h4>Electrical components</h4>
+          <p>Capacitors and contactors wear out with age and heat cycles. A weak capacitor puts extra strain on the
+            blower motor and compressor startup, and a failed contactor can prevent the system from engaging. These are
+            inexpensive parts relative to the damage they can cause if neglected.</p>
+
+          <h4>Airflow restrictions</h4>
+          <p>A dirty blower wheel quietly reduces airflow across the heat exchanger, causing the furnace to overheat
+            and short&#8209;cycle. Filter neglect compounds this. Technicians measure temperature rise &mdash; the
+            difference between return and supply air &mdash; against the nameplate specification to confirm airflow is
+            within range.</p>
+
+          <h4>Heat exchanger integrity</h4>
+          <p>This is the safety&#8209;critical item. The heat exchanger is the steel barrier separating combustion
+            gases from the air circulated through your home. Cracks or perforations can allow carbon monoxide into the
+            living space. Visual inspection with a mirror and light, and camera inspection where access is poor, is a
+            standard part of a professional tune&#8209;up.</p>
+
+          <h4>Other wear items</h4>
+          <p>Draft inducer motors, blower motors, gas valves, and control boards are the larger&#8209;ticket repairs.
+            In the GTA, common furnace repairs after diagnosis typically fall into a moderate range, with blower motors
+            and control boards at the higher end.</p>
+          <aside class="article-callout" aria-labelledby="heating-tuneup">
+            <h3 class="article-callout-title" id="heating-tuneup">What a seasonal tune&#8209;up covers</h3>
+            <p>A proper heating tune&#8209;up is more than a filter change. For a
+              <button class="term" type="button" data-term="gas-furnace" aria-expanded="false"
+                aria-haspopup="dialog">gas furnace</button>, it should include:</p>
+            <ul class="article-callout-list">
+              <li>Combustion analysis with a calibrated probe, reading oxygen, carbon dioxide, carbon monoxide in parts
+                per million, stack temperature, and combustion efficiency.</li>
+              <li>Manifold gas pressure measured against the nameplate rating rather than assumed.</li>
+              <li>Safety controls verified rather than assumed functional: the high&#8209;limit switch, rollout switch,
+                pressure switch, and flame&#8209;proving circuit.</li>
+              <li>The flame sensor cleaned, the igniter tested, and airflow confirmed through a
+                temperature&#8209;rise measurement.</li>
+            </ul>
+            <p class="article-callout-note">The Canadian Gas Association notes that pre&#8209;season maintenance should
+              also check the air supply and the flue&#8209;gas vents outside the home for obstructions such as leaves,
+              nests, or vegetation that accumulate over summer and fall.</p>
+          </aside>
+
+          <h3 id="heating-replace">When to repair and when to replace</h3>
+          <p>Age and repair cost against replacement value are the practical benchmarks. For a furnace under roughly
+            twelve years old, repair is almost always the right call. Between twelve and fifteen years, repair makes
+            sense if the quote is under half the replacement price. Past fifteen years, a heat exchanger, blower motor,
+            or control board failure usually tips the decision toward replacement.</p>
+
+          <h3 id="heating-documentation">A note on documentation</h3>
+          <p class="article-note">Manufacturers commonly condition parts warranties on documented annual professional
+            maintenance. A dated invoice listing what was tested, with actual readings, is more valuable than a
+            checklist with boxes ticked. Keep the record regardless of who performs the work.</p>
+
+          <h2 id="cooling">Air&#8209;conditioning repair and tune&#8209;ups</h2>
+          <p>Air conditioning failures tend to surface at the worst possible time &mdash; during the first sustained
+            heat wave, when every contractor is booked. Most of these failures are preventable through attention to a
+            handful of components that degrade quietly between seasons.</p>
+
+          <h3 id="cooling-failures">Common failure points and adjustments</h3>
+
+          <h4>Refrigerant charge</h4>
+          <p>Too little or too much refrigerant reduces cooling capacity and efficiency, and puts strain on the
+            compressor. A professional tune&#8209;up checks refrigerant levels and adjusts if necessary; this is not a
+            do&#8209;it&#8209;yourself item, as handling refrigerant requires certification.</p>
+
+          <h4>Coils</h4>
+          <p>The evaporator coil indoors and the condenser coil outdoors both collect dust, pollen, and debris over the
+            cooling season. Dirty coils reduce the system&rsquo;s ability to absorb and reject heat, forcing longer run
+            times and higher energy use. Coil cleaning is one of the highest&#8209;impact maintenance items.</p>
+
+          <h4>Condensate drain</h4>
+          <p>The air conditioner removes moisture from indoor air, and that water exits through a
+            <button class="term" type="button" data-term="condensate-drain" aria-expanded="false"
+              aria-haspopup="dialog">condensate drain</button> line. Algae, dirt, and debris can clog the line, causing
+            water damage or triggering a safety shutdown. Clearing the drain is a standard tune&#8209;up item.</p>
+
+          <h4>Electrical connections and capacitors</h4>
+          <p>Loose connections and failing capacitors are common causes of compressor and fan motor problems.
+            Technicians tighten connections, measure voltage and current on motors, and test capacitor performance.</p>
+
+          <h4>Airflow and blower components</h4>
+          <p>A dirty blower wheel or restricted filter reduces airflow, which can cause the evaporator coil to freeze
+            and the system to underperform. Blower components are cleaned and adjusted to provide proper airflow.</p>
+
+          <h4>Ductwork</h4>
+          <p>Leaky or blocked <button class="term" type="button" data-term="ductwork" aria-expanded="false"
+              aria-haspopup="dialog">ducts</button> can waste a significant portion of cooled air before it reaches
+            living spaces. Signs include rooms that never feel cool enough and unexplained energy bill increases.
+            Professional inspection can identify and seal leaks.</p>
+          <aside class="article-callout" aria-labelledby="cooling-tuneup">
+            <h3 class="article-callout-title" id="cooling-tuneup">What a seasonal tune&#8209;up covers</h3>
+            <p>An annual air conditioning service should include:</p>
+            <ul class="article-callout-list">
+              <li>Cleaning the evaporator and condenser coils.</li>
+              <li>Checking and adjusting refrigerant levels.</li>
+              <li>Clearing the <button class="term" type="button" data-term="condensate-drain" aria-expanded="false"
+                  aria-haspopup="dialog">condensate drain</button>.</li>
+              <li>Tightening electrical connections, and testing motors and capacitors.</li>
+              <li>Verifying thermostat calibration and system controls, confirming proper airflow, and measuring system
+                temperature performance.</li>
+            </ul>
+            <p class="article-callout-note">Timing matters: schedule the service in spring before the cooling season
+              begins. Contractors get busy once summer arrives, and a pre&#8209;season appointment catches problems
+              while the schedule is still flexible.</p>
+          </aside>
+
+          <h3 id="cooling-signs">Common signs service is needed</h3>
+          <p>Reduced cooling, warm air from vents, unusual noises (grinding, buzzing, rattling), frequent cycling,
+            water leaks around the indoor unit, and musty or burning odors all indicate the system needs attention.
+            Frequent cycling in particular can signal thermostat issues, electrical problems, or an improperly sized
+            unit, and it causes excessive wear.</p>
+
+          <h3 id="cooling-replace">When to repair and when to replace</h3>
+          <p>Systems older than ten to fifteen years that require repeated repairs are candidates for replacement.
+            Older units lose efficiency, break down more frequently, and struggle to maintain comfort in extreme heat.
+            A modern high&#8209;efficiency system can reduce energy costs while preventing emergency failures.</p>
+
+          <h2 id="water-heater">Water heater repair and tune&#8209;ups</h2>
+          <p>Water heaters fail gradually. The signs are often audible before they are visible &mdash; popping,
+            rumbling, or banging from the tank as sediment hardens at the bottom. Understanding what degrades and why
+            helps homeowners decide when to call for service and when to plan for replacement.</p>
+
+          <h3 id="water-heater-failures">Common failure points and adjustments</h3>
+
+          <h4>Sediment accumulation</h4>
+          <p>Minerals in the water supply &mdash; calcium and magnesium &mdash; settle at the bottom of a
+            <button class="term" type="button" data-term="storage-tank" aria-expanded="false"
+              aria-haspopup="dialog">storage tank</button> and form a thermal barrier between the burner or element and
+            the water. The unit works harder to reach temperature, the tank material fatigues, and the popping sounds
+            homeowners notice are steam trapped beneath the sediment layer. In <button class="term" type="button"
+              data-term="tankless" aria-expanded="false" aria-haspopup="dialog">tankless</button> units, scale coats
+            the heat exchanger and restricts flow. Annual <button class="term" type="button" data-term="flushing"
+              aria-expanded="false" aria-haspopup="dialog">flushing</button> for tanks and <button class="term"
+              type="button" data-term="descaling" aria-expanded="false"
+              aria-haspopup="dialog">descaling</button> for tankless units are the standard remedies.</p>
+
+          <h4>Anode rod depletion</h4>
+          <p>The sacrificial anode rod is designed to corrode in place of the steel tank. It typically expires within
+            three to five years. Once depleted, the tank has no protection against rust and will develop pinhole
+            leaks. Checking and replacing the anode rod is one of the most cost&#8209;effective maintenance items for
+            extending tank life.</p>
+
+          <h4>Heating elements and thermostats</h4>
+          <p>In <button class="term" type="button" data-term="electric-storage-tank" aria-expanded="false"
+              aria-haspopup="dialog">electric tanks</button>, heating elements degrade over time, causing inconsistent
+            water temperature or reduced hot water capacity. Thermostats can drift out of calibration. In gas models,
+            the gas control valve and thermocouple or igniter are wear items.</p>
+
+          <h4>T&amp;P relief valve</h4>
+          <p>The temperature and pressure relief valve is a safety device that releases water if pressure or
+            temperature exceeds safe limits. It should be exercised annually to confirm it is not stuck. A failing
+            T&amp;P valve can also be a source of leaks.</p>
+
+          <h4>Tank corrosion and leaks</h4>
+          <p>Internal corrosion is the terminal failure mode for storage tanks. Leaks often begin at fittings or the
+            tank itself. Rusty or discolored hot water is an early warning sign of internal corrosion.</p>
+          <aside class="article-callout" aria-labelledby="water-heater-service">
+            <h3 class="article-callout-title" id="water-heater-service">What a seasonal maintenance visit covers</h3>
+            <p>An annual <button class="term" type="button" data-term="water-heater" aria-expanded="false"
+                aria-haspopup="dialog">water heater</button> service should include:</p>
+            <ul class="article-callout-list">
+              <li><button class="term" type="button" data-term="flushing" aria-expanded="false"
+                  aria-haspopup="dialog">Flushing</button> the tank to remove sediment.</li>
+              <li>Inspecting and testing the T&amp;P relief valve.</li>
+              <li>Checking the anode rod and recommending replacement if depleted.</li>
+              <li>Inspecting the thermostat and heating elements or burner assembly.</li>
+              <li>Reviewing all connections for signs of corrosion or leakage.</li>
+            </ul>
+            <p class="article-callout-note">For <button class="term" type="button" data-term="tankless"
+                aria-expanded="false" aria-haspopup="dialog">tankless</button> units, the equivalent service is
+              <button class="term" type="button" data-term="descaling" aria-expanded="false"
+                aria-haspopup="dialog">descaling</button>: circulating a descaling solution through the heat exchanger
+              with a pump for roughly 45 to 60 minutes to dissolve mineral buildup. Many manufacturers specify maximum
+              water hardness levels, and exceeding them can void warranty coverage.</p>
+          </aside>
+
+          <h3 id="water-heater-signs">Common signs service is needed</h3>
+          <p>Inconsistent water temperature from one shower to the next, popping or rumbling sounds from the tank, rusty
+            or discolored hot water, weaker hot water pressure than usual, and unexplained increases in energy bills
+            all point to maintenance needs. Leaks are more urgent and should be addressed promptly.</p>
+
+          <h3 id="water-heater-lifespan">Lifespan and replacement planning</h3>
+          <p>A standard tank <button class="term" type="button" data-term="water-heater" aria-expanded="false"
+              aria-haspopup="dialog">water heater</button> lasts eight to fifteen years under good conditions, but hard
+            water and neglected maintenance can shorten that significantly. <button class="term" type="button"
+              data-term="tankless" aria-expanded="false" aria-haspopup="dialog">Tankless</button> units, with their
+            replaceable components and absence of standing water, can last considerably longer. In areas with hard
+            water, a water softener or sediment filtration system reduces mineral intake and slows scale
+            accumulation.</p>
+
+          <p class="article-note">For homeowners with a <button class="term" type="button" data-term="combi-boiler"
+              aria-expanded="false" aria-haspopup="dialog">combi boiler</button> providing domestic hot water, the
+            water heater is integrated into the heating appliance. In that case, the domestic hot water heat exchanger
+            may require periodic <button class="term" type="button" data-term="descaling" aria-expanded="false"
+              aria-haspopup="dialog">descaling</button> as part of the <button class="term" type="button"
+              data-term="boiler" aria-expanded="false" aria-haspopup="dialog">boiler</button>&rsquo;s service schedule,
+            and there is no separate tank to flush or anode rod to check.</p>
+
+          <blockquote class="article-quote">
+            <p>The cheapest repair is usually the failure you catch in the shoulder season &mdash; before the first
+              heat wave or cold snap books every technician in the city.</p>
+            <cite>GTA Gas service team</cite>
+          </blockquote>
+
+          <aside class="article-cta">
+            <h2>Something not running the way it should?</h2>
+            <p>Tell us what the system is doing, or book a seasonal tune&#8209;up before the season turns. We will
+              diagnose the problem and give you a written quote before any work starts.</p>
+            <div class="article-cta-actions">
+              <a href="booking/?service=repair" class="btn btn--solid">
+                <span>Book a repair</span>
+              </a>
+              <a class="btn btn--ghost" data-phone-link>
+                <span data-phone-call></span>
+              </a>
+            </div>
+          </aside>
+        </div>
+      </article>
+
+      <a class="back-btn back-btn--end" href="index.html#fix">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 12H5" />
+          <path d="m12 19-7-7 7-7" />
+        </svg>
+        <span>Back to services</span>
+      </a>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a href="index.html" class="brand" aria-label="GTA Gas home">
+            <span class="brand-badge" aria-hidden="true">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path
+                  d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+              </svg>
+            </span>
+            <span class="brand-name">GTA <span class="brand-accent">Gas</span></span>
+          </a>
+          <p class="footer-tagline">Heating, cooling, and 24/7 emergency service for Toronto and the GTA.</p>
+
+          <div class="footer-social">
+            <a href="#" class="social-link" aria-label="Facebook">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                aria-hidden="true">
+                <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+              </svg>
+            </a>
+            <a href="#" class="social-link" aria-label="Instagram">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                aria-hidden="true">
+                <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+              </svg>
+            </a>
+            <a href="#" class="social-link" aria-label="X (Twitter)">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"
+                stroke="none" aria-hidden="true">
+                <path
+                  d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+              </svg>
+            </a>
+            <a href="#" class="social-link" aria-label="LinkedIn">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                aria-hidden="true">
+                <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
+                <rect width="4" height="12" x="2" y="9" />
+                <circle cx="4" cy="4" r="2" />
+              </svg>
+            </a>
+            <a href="#" class="social-link" aria-label="YouTube">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                aria-hidden="true">
+                <path
+                  d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" />
+                <path d="m10 15 5-3-5-3z" />
+              </svg>
+            </a>
+          </div>
+        </div>
+        <nav class="footer-col" aria-labelledby="footer-services">
+          <h3 class="footer-heading" id="footer-services">Services</h3>
+          <ul class="footer-links">
+            <li><a href="index.html#install">Install</a></li>
+            <li><a href="index.html#fix">Repairs</a></li>
+            <li><a href="index.html#emergency">Emergency service</a></li>
+            <li><a href="#">Maintenance plans</a></li>
+          </ul>
+        </nav>
+
+        <nav class="footer-col" aria-labelledby="footer-company">
+          <h3 class="footer-heading" id="footer-company">Company</h3>
+          <ul class="footer-links">
+            <li><a href="#">About</a></li>
+            <li><a href="#">Careers</a></li>
+            <li><a href="#">Reviews</a></li>
+          </ul>
+        </nav>
+
+        <nav class="footer-col" aria-labelledby="footer-support">
+          <h3 class="footer-heading" id="footer-support">Support</h3>
+          <ul class="footer-links">
+            <li><a href="#">Service area</a></li>
+            <li><a href="#">Contact</a></li>
+            <li><a href="#">FAQs</a></li>
+            <li><a href="#">Warranty</a></li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+
+    <div class="footer-lower">
+      <div class="footer-bottom">
+        <p>&copy; 2026 GTA Gas. All rights reserved.</p>
+        <p class="footer-meta">TSSA Reg. #0000 &middot; Licensed &amp; insured</p>
+        <ul class="footer-legal">
+          <li><a href="#">Privacy</a></li>
+          <li><a href="#">Terms</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+</body>
+
+</html>

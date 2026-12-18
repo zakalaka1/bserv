@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../app/app_config.dart';
 import '../../data/appointments/appointment_repository.dart';
+import '../../data/blocked_phones/blocked_phone_repository.dart';
 import '../../features/service_area/service_area_map.dart';
 import '../../l10n/app_localizations.dart';
 
@@ -12,12 +13,17 @@ class NextAppointmentScreen extends StatefulWidget {
     super.key,
     required this.isAuthenticated,
     required this.appointmentRepository,
+    required this.blockedPhoneRepository,
     required this.onLoginRequested,
     required this.onBookRequested,
   });
 
   final bool isAuthenticated;
   final AppointmentRepository appointmentRepository;
+
+  /// Checked before a new phone number is saved, so an edit cannot adopt a
+  /// number the admin has blocked.
+  final BlockedPhoneRepository blockedPhoneRepository;
   final VoidCallback onLoginRequested;
   final VoidCallback onBookRequested;
 
@@ -31,6 +37,7 @@ class _NextAppointmentScreenState extends State<NextAppointmentScreen> {
 
   final _nameController = TextEditingController();
   final _issueController = TextEditingController();
+  final _phoneController = TextEditingController();
   final _imagePicker = ImagePicker();
 
   /// The row whose inline editor is open; only one row is edited at a time.
@@ -41,6 +48,10 @@ class _NextAppointmentScreenState extends State<NextAppointmentScreen> {
 
   bool _isPickingPhoto = false;
   bool _isSaving = false;
+
+  /// Cached so the history builder never re-subscribes while the screen
+  /// rebuilds (for example, during inline editing).
+  Stream<List<AppointmentRecord>>? _pastAppointments;
 
   static final _allowedDescriptionCharacters = RegExp(
     r"""[\p{L}\p{N}\s/'"#().:_&*@!?,;|\-]""",
@@ -58,6 +69,7 @@ class _NextAppointmentScreenState extends State<NextAppointmentScreen> {
   void dispose() {
     _nameController.dispose();
     _issueController.dispose();
+    _phoneController.dispose();
     super.dispose();
   }
 
@@ -66,16 +78,26 @@ class _NextAppointmentScreenState extends State<NextAppointmentScreen> {
     LengthLimitingTextInputFormatter(maxLength),
   ];
 
+  /// Digits and the two accepted separators, capped at the longest accepted
+  /// form (`999-999-9999`) so the field cannot drift past it.
+  List<TextInputFormatter> get _phoneFormatters => [
+    FilteringTextInputFormatter.allow(RegExp(r'[0-9-]')),
+    LengthLimitingTextInputFormatter(12),
+  ];
+
   /// Seeds the inline editor for [field] from the current appointment.
   void _startEditing(_EditableField field, AppointmentRecord appointment) {
     setState(() {
       _editing = field;
       _isSaving = false;
       _pickedPhoto = null;
-      if (field == _EditableField.name) {
-        _nameController.text = appointment.customerName;
-      } else {
-        _issueController.text = appointment.issueDescription;
+      switch (field) {
+        case _EditableField.name:
+          _nameController.text = appointment.customerName;
+        case _EditableField.issue:
+          _issueController.text = appointment.issueDescription;
+        case _EditableField.phone:
+          _phoneController.text = appointment.phone;
       }
     });
   }
@@ -105,6 +127,58 @@ class _NextAppointmentScreenState extends State<NextAppointmentScreen> {
       return;
     }
 
+    if (field == _EditableField.phone) {
+      final localizations = AppLocalizations.of(context)!;
+      final messenger = ScaffoldMessenger.of(context);
+      final value = _phoneController.text.trim();
+
+      final error = value.isEmpty
+          ? localizations.phoneRequired
+          : !isValidPhoneNumber(value)
+          ? localizations.phoneInvalid
+          : null;
+      if (error != null) {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(error)));
+        return;
+      }
+
+      // Typing the number back unchanged is a no-op; just close the editor.
+      if (formatPhoneNumber(value) == appointment.phone) {
+        _cancelEditing();
+        return;
+      }
+
+      // A blocked number must not be adopted, matching the booking-time check.
+      // The refusal reuses the generic booking message so this screen does not
+      // reveal that the number is on the list.
+      bool blocked;
+      try {
+        blocked = await widget.blockedPhoneRepository.isPhoneBlocked(value);
+      } catch (_) {
+        if (!mounted) return;
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(content: Text(localizations.appointmentUpdateFailed)),
+          );
+        return;
+      }
+      if (!mounted) return;
+      if (blocked) {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(content: Text(localizations.bookingBlockedPhone)),
+          );
+        return;
+      }
+
+      await _persist(appointment, phone: value);
+      return;
+    }
+
     final value = _issueController.text;
     if (value.trim() == appointment.issueDescription.trim()) {
       _cancelEditing();
@@ -124,6 +198,7 @@ class _NextAppointmentScreenState extends State<NextAppointmentScreen> {
     AppointmentRecord appointment, {
     String? customerName,
     String? issueDescription,
+    String? phone,
     XFile? photo,
   }) async {
     final localizations = AppLocalizations.of(context)!;
@@ -134,6 +209,7 @@ class _NextAppointmentScreenState extends State<NextAppointmentScreen> {
         appointment.id,
         customerName: customerName,
         issueDescription: issueDescription,
+        phone: phone,
         photo: photo,
       );
       if (!mounted) return;
@@ -345,7 +421,8 @@ class _NextAppointmentScreenState extends State<NextAppointmentScreen> {
 
   /// A detail row that can be edited inline: a pencil opens the field, then a
   /// check saves and a close button discards the change. The name and the issue
-  /// are optional, so an empty value is accepted.
+  /// are optional, so an empty value is accepted; the phone keeps the booking
+  /// form's check and must not be on the block list.
   Widget _editableDetailRow(
     BuildContext context, {
     required String label,
@@ -357,6 +434,8 @@ class _NextAppointmentScreenState extends State<NextAppointmentScreen> {
     int minLines = 1,
     int maxLines = 1,
     TextCapitalization textCapitalization = TextCapitalization.none,
+    List<TextInputFormatter>? inputFormatters,
+    TextInputType? keyboardType,
   }) {
     final localizations = AppLocalizations.of(context)!;
     final isEditing = canEdit && _editing == field;
@@ -378,9 +457,12 @@ class _NextAppointmentScreenState extends State<NextAppointmentScreen> {
                     key: ValueKey('${field.name}-editor'),
                     controller: controller,
                     autofocus: true,
-                    inputFormatters: _descriptionFormatters(
-                      field == _EditableField.name ? 30 : 300,
-                    ),
+                    inputFormatters:
+                        inputFormatters ??
+                        _descriptionFormatters(
+                          field == _EditableField.name ? 30 : 300,
+                        ),
+                    keyboardType: keyboardType,
                     minLines: minLines,
                     maxLines: maxLines,
                     textCapitalization: textCapitalization,
@@ -607,91 +689,104 @@ class _NextAppointmentScreenState extends State<NextAppointmentScreen> {
             constraints: const BoxConstraints(maxWidth: 640),
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(16),
-              child: Card(
-                color: colorScheme.surfaceContainerLow,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Card(
+                    color: colorScheme.surfaceContainerLow,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _statusPill(localizations, appointment.status),
-                          const Spacer(),
-                          _cancelButton(
-                            localizations,
-                            appointment,
-                            canCancel: canCancel,
+                          Row(
+                            children: [
+                              _statusPill(localizations, appointment.status),
+                              const Spacer(),
+                              _cancelButton(
+                                localizations,
+                                appointment,
+                                canCancel: canCancel,
+                              ),
+                            ],
                           ),
+                          const SizedBox(height: 8),
+                          if (appointment.serviceType.trim().isNotEmpty)
+                            _detailRow(
+                              context,
+                              label: localizations.typeOfService,
+                              value: serviceTypeLabel(appointment.serviceType),
+                            ),
+                          _detailRow(
+                            context,
+                            label: localizations.appointmentDateLabel,
+                            value: dateText,
+                          ),
+                          _detailRow(
+                            context,
+                            label: localizations.appointmentTimeLabel,
+                            value: appointment.timeSlot,
+                          ),
+                          _editableDetailRow(
+                            context,
+                            label: localizations.customerName,
+                            value: appointment.customerName,
+                            field: _EditableField.name,
+                            appointment: appointment,
+                            controller: _nameController,
+                            canEdit: appointment.status == 'scheduled',
+                            textCapitalization: TextCapitalization.words,
+                          ),
+                          _editableDetailRow(
+                            context,
+                            label: localizations.followUpPhoneRequired,
+                            value: appointment.phone,
+                            field: _EditableField.phone,
+                            appointment: appointment,
+                            controller: _phoneController,
+                            canEdit: appointment.status == 'scheduled',
+                            inputFormatters: _phoneFormatters,
+                            keyboardType: TextInputType.phone,
+                          ),
+                          _detailRow(
+                            context,
+                            label: localizations.numberAndStreet,
+                            value: appointment.streetAddress,
+                          ),
+                          _detailRow(
+                            context,
+                            label: localizations.city,
+                            value: appointment.city,
+                          ),
+                          _detailRow(
+                            context,
+                            label: localizations.postalCodeRequired,
+                            value: appointment.postalCode,
+                          ),
+                          _editableDetailRow(
+                            context,
+                            label: localizations.natureOfIssue,
+                            value: appointment.issueDescription,
+                            field: _EditableField.issue,
+                            appointment: appointment,
+                            controller: _issueController,
+                            canEdit: appointment.status == 'scheduled',
+                            minLines: 3,
+                            maxLines: 5,
+                            textCapitalization: TextCapitalization.sentences,
+                          ),
+                          const Divider(height: 24),
+                          _photoRow(context, localizations, appointment),
                         ],
                       ),
-                      const SizedBox(height: 8),
-                      if (appointment.serviceType.trim().isNotEmpty)
-                        _detailRow(
-                          context,
-                          label: localizations.typeOfService,
-                          value: serviceTypeLabel(appointment.serviceType),
-                        ),
-                      _detailRow(
-                        context,
-                        label: localizations.appointmentDateLabel,
-                        value: dateText,
-                      ),
-                      _detailRow(
-                        context,
-                        label: localizations.appointmentTimeLabel,
-                        value: appointment.timeSlot,
-                      ),
-                      _editableDetailRow(
-                        context,
-                        label: localizations.customerName,
-                        value: appointment.customerName,
-                        field: _EditableField.name,
-                        appointment: appointment,
-                        controller: _nameController,
-                        canEdit: appointment.status == 'scheduled',
-                        textCapitalization: TextCapitalization.words,
-                      ),
-                      _detailRow(
-                        context,
-                        label: localizations.followUpPhoneRequired,
-                        value: appointment.phone,
-                      ),
-                      _detailRow(
-                        context,
-                        label: localizations.numberAndStreet,
-                        value: appointment.streetAddress,
-                      ),
-                      _detailRow(
-                        context,
-                        label: localizations.city,
-                        value: appointment.city,
-                      ),
-                      _detailRow(
-                        context,
-                        label: localizations.postalCodeRequired,
-                        value: appointment.postalCode,
-                      ),
-                      _editableDetailRow(
-                        context,
-                        label: localizations.natureOfIssue,
-                        value: appointment.issueDescription,
-                        field: _EditableField.issue,
-                        appointment: appointment,
-                        controller: _issueController,
-                        canEdit: appointment.status == 'scheduled',
-                        minLines: 3,
-                        maxLines: 5,
-                        textCapitalization: TextCapitalization.sentences,
-                      ),
-                      const Divider(height: 24),
-                      _photoRow(context, localizations, appointment),
-                    ],
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  _buildPastAppointments(context, localizations, appointment),
+                ],
               ),
             ),
           ),
@@ -699,7 +794,121 @@ class _NextAppointmentScreenState extends State<NextAppointmentScreen> {
       },
     );
   }
+
+  Widget _buildPastAppointments(
+    BuildContext context,
+    AppLocalizations localizations,
+    AppointmentRecord shown,
+  ) {
+    final stream = _pastAppointments ??= widget.appointmentRepository
+        .watchPastAppointments();
+
+    return StreamBuilder<List<AppointmentRecord>>(
+      stream: stream,
+      builder: (context, snapshot) {
+        if (snapshot.hasError || !snapshot.hasData) {
+          return const SizedBox.shrink();
+        }
+
+        final past = snapshot.data!
+            .where((appointment) => appointment.id != shown.id)
+            .toList();
+        if (past.isEmpty) return const SizedBox.shrink();
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                localizations.previousAppointments,
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+            ),
+            for (final appointment in past)
+              _pastAppointmentCard(context, localizations, appointment),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _pastAppointmentCard(
+    BuildContext context,
+    AppLocalizations localizations,
+    AppointmentRecord appointment,
+  ) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isCancelled = appointment.status == 'cancelled';
+    final statusColor = isCancelled ? colorScheme.error : colorScheme.primary;
+    final dateText = MaterialLocalizations.of(context)
+        .formatMediumDate(appointment.appointmentDate);
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  _statusIcon(appointment.status),
+                  size: 18,
+                  color: statusColor,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  _statusLabel(localizations, appointment.status),
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: statusColor,
+                  ),
+                ),
+                const Spacer(),
+                Text(dateText, style: theme.textTheme.bodyMedium),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 16,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (appointment.serviceType.trim().isNotEmpty)
+                  _pastFact(
+                    theme,
+                    label: localizations.typeOfService,
+                    value: serviceTypeLabel(appointment.serviceType),
+                  ),
+                _pastFact(
+                  theme,
+                  label: localizations.appointmentTimeLabel,
+                  value: appointment.timeSlot,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _pastFact(
+    ThemeData theme, {
+    required String label,
+    required String value,
+  }) {
+    return Text.rich(
+      TextSpan(
+        text: '$label: ',
+        style: theme.textTheme.labelMedium,
+        children: [TextSpan(text: value, style: theme.textTheme.bodyMedium)],
+      ),
+    );
+  }
 }
 
 /// Rows on the next appointment that support inline editing.
-enum _EditableField { name, issue }
+enum _EditableField { name, issue, phone }

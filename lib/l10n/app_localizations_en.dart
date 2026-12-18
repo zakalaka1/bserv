@@ -79,6 +79,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noNextAppointment => 'You don\'t have any appointments yet.';
 
   @override
+  String get previousAppointments => 'Previous appointments';
+
+  @override
   String get nextAppointmentLoadFailed =>
       'Could not load your next appointment. Please try again.';
 
@@ -186,6 +189,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not update the appointment status. Try again.';
 
   @override
+  String get sendReminders => 'Send maintenance reminders';
+
+  @override
+  String get stopReminders => 'Stop maintenance reminders';
+
+  @override
+  String get serviceTypeUpdateFailed =>
+      'Could not update the service type. Try again.';
+
+  @override
   String get cancelAppointment => 'Cancel';
 
   @override
@@ -281,6 +294,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'We do not share or sell the details you provide in the booking to anyone. Your data is used only internally and is stored securely.';
 
   @override
+  String get infoMaintenance =>
+      'We may contact you about maintaining the system or appliance we serviced, following the schedule recommended for your equipment by the industry and its manufacturer. You can opt out of these reminders at any time on request.';
+
+  @override
   String menuActionComingSoon(String item) {
     return '$item is not available yet.';
   }
@@ -296,6 +313,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get typeOfService => 'Type of service';
+
+  @override
+  String get serviceTypeNotSet => 'Not set';
 
   @override
   String get continueBooking => 'Continue';
@@ -613,5 +633,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get maintenanceStopped => 'Reminders stopped for this service.';
 
   @override
+  String get todo => 'To-do';
+
+  @override
+  String get todoHint => 'Type a to-do item';
+
+  @override
+  String get todoRemoveTooltip => 'Remove item';
+
+  @override
+  String get todoSaveFailed => 'Could not save the to-do item. Try again.';
+
+  @override
+  String get todoRemoveFailed => 'Could not remove the to-do item. Try again.';
+
+  @override
+  String get todoToggleFailed => 'Could not update the to-do item. Try again.';
+
+  @override
+  String get todoLoadFailed => 'Could not load the to-do items. Try again.';
+
+  @override
   String get loginComingSoon => 'Sign in will be available soon.';
+
+  @override
+  String get downloadAppTitle => 'Get the GTA Gas app';
+
+  @override
+  String get downloadAppBody =>
+      'Booking works best in the mobile app. Download it to book, manage and track your appointments.';
+
+  @override
+  String get downloadAppAndroid => 'Get it on Google Play';
+
+  @override
+  String get downloadAppIos => 'Download on the App Store';
+
+  @override
+  String get downloadAppContinueOnWeb => 'Continue on this site';
+
+  @override
+  String get downloadAppUnavailable => 'Could not open the store. Try again.';
 }

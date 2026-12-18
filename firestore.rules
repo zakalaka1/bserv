@@ -51,6 +51,44 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Admin-only to-do list; one document per item. Items are created
+    // unchecked; checking, unchecking and editing the text are separate
+    // single-field updates, and `createdAt`/`createdBy` stay immutable so the
+    // newest-on-top order survives every edit.
+    match /todos/{todoId} {
+      allow get, list: if isAdmin();
+
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasAll([
+          'text', 'done', 'createdAt', 'createdBy'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'text', 'done', 'createdAt', 'createdBy'
+        ])
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 1
+        && request.resource.data.text.size() <= 100
+        && request.resource.data.done == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.createdBy == request.auth.uid;
+
+      // Checking or unchecking the box writes only the flag.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['done'])
+        && request.resource.data.done is bool;
+
+      // Saving an edited item writes only the new text.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['text'])
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 1
+        && request.resource.data.text.size() <= 100;
+
+      allow delete: if isAdmin();
+    }
+
     // Admin-only maintenance reminders created for completed services. The
     // admin edits the pre-filled message, sends it as an SMS, or skips it;
     // skipping rolls the due date forward instead of deleting the document.
@@ -60,13 +98,13 @@ service cloud.firestore {
       allow create: if isAdmin()
         && request.resource.data.keys().hasAll([
           'appointmentId', 'ruleId', 'ruleLabel', 'customerName', 'phone',
-          'serviceType', 'completedOn', 'dueOn', 'message', 'stopped',
-          'createdAt', 'createdBy'
+          'serviceType', 'completedOn', 'dueOn', 'message', 'adminNote',
+          'stopped', 'createdAt', 'createdBy'
         ])
         && request.resource.data.keys().hasOnly([
           'appointmentId', 'ruleId', 'ruleLabel', 'customerName', 'phone',
-          'serviceType', 'completedOn', 'dueOn', 'message', 'stopped',
-          'createdAt', 'createdBy'
+          'serviceType', 'completedOn', 'dueOn', 'message', 'adminNote',
+          'stopped', 'createdAt', 'createdBy'
         ])
         && request.resource.data.appointmentId is string
         && request.resource.data.ruleId is string
@@ -81,6 +119,8 @@ service cloud.firestore {
         && request.resource.data.dueOn is timestamp
         && request.resource.data.message is string
         && request.resource.data.message.size() <= 1000
+        && request.resource.data.adminNote is string
+        && request.resource.data.adminNote.size() <= 2000
         && request.resource.data.stopped == false
         && request.resource.data.createdAt == request.time
         && request.resource.data.createdBy == request.auth.uid;
@@ -207,10 +247,30 @@ service cloud.firestore {
 
       allow get, list: if ownsAppointment() || isAdmin();
 
+      // A status change may be written on its own, except that a flagged visit
+      // must clear the reminder flag as it leaves `completed` (rule below).
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['status'])
-        && request.resource.data.status in ['scheduled', 'cancelled', 'completed'];
+        && request.resource.data.status in ['scheduled', 'cancelled', 'completed']
+        && (request.resource.data.status == 'completed'
+          || resource.data.get('reminderEligible', false) == false);
+
+      // Leaving `completed` clears the maintenance-reminder flag in the same
+      // write, so a re-completed visit always starts with reminders off.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'reminderEligible'])
+        && request.resource.data.status in ['scheduled', 'cancelled']
+        && request.resource.data.reminderEligible == false;
+
+      // Admins may turn maintenance reminders on or off on a completed visit
+      // without touching its status or the slot.
+      allow update: if isAdmin()
+        && resource.data.status == 'completed'
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['reminderEligible'])
+        && request.resource.data.reminderEligible is bool;
 
       // Customers may cancel their own scheduled appointment.
       allow update: if ownsAppointment()
@@ -219,17 +279,29 @@ service cloud.firestore {
           .hasOnly(['status'])
         && request.resource.data.status == 'cancelled';
 
-      // Customers may edit the name, issue description, and add a photo on
-      // their own scheduled appointment. The photo is add-only so an existing
-      // attachment cannot be replaced or removed.
+      // Customers may edit the name, issue description, and phone number, and
+      // add a photo, on their own scheduled appointment. The photo is add-only
+      // so an existing attachment cannot be replaced or removed. A phone edit
+      // must store a well-formed `phone`/`phoneDigits` pair and must not land on
+      // a blocked number, even if the client skips the in-app check.
       allow update: if ownsAppointment()
         && resource.data.status == 'scheduled'
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['customerName', 'issueDescription', 'photoPath'])
+          .hasOnly([
+            'customerName', 'issueDescription', 'phone', 'phoneDigits',
+            'photoPath'
+          ])
         && request.resource.data.customerName is string
         && request.resource.data.customerName.size() <= 80
         && request.resource.data.issueDescription is string
         && request.resource.data.issueDescription.size() <= 2000
+        && (!request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['phone', 'phoneDigits'])
+          || (request.resource.data.phone is string
+            && request.resource.data.phone.matches('^[0-9]{3}-[0-9]{3}-[0-9]{4}$')
+            && request.resource.data.phoneDigits is string
+            && request.resource.data.phoneDigits.matches('^[0-9]{10}$')
+            && !exists(/databases/$(database)/documents/blockedPhones/$(request.resource.data.phoneDigits))))
         && (!request.resource.data.diff(resource.data).affectedKeys()
             .hasAny(['photoPath'])
           || (request.resource.data.photoPath is string
@@ -242,6 +314,14 @@ service cloud.firestore {
           .hasOnly(['adminNote'])
         && request.resource.data.adminNote is string
         && request.resource.data.adminNote.size() <= 2000;
+
+      // Admins may correct the booked service. The stored value is the
+      // catalog's `storageValue`, which the create rule caps at 40 characters.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['serviceType'])
+        && request.resource.data.serviceType is string
+        && request.resource.data.serviceType.size() <= 40;
 
       allow delete: if isAdmin();
     }

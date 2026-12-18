@@ -92,6 +92,8 @@ abstract final class BookingSchedule {
 ///
 /// A booking is refused when either cap has already been reached, so lower a
 /// value to tighten the rule or raise it to loosen it, then rebuild the app.
+/// Admins are exempt by default: they book on a customer's behalf and create
+/// test appointments.
 abstract final class BookingLimits {
   /// Maximum number of appointments a customer may have whose appointment date
   /// falls in the current calendar year, counting appointments in any status
@@ -101,6 +103,18 @@ abstract final class BookingLimits {
   /// Maximum number of appointments a customer may have at the same time in
   /// the `scheduled` status.
   static const int maxScheduledAppointments = 2;
+
+  /// Whether admins are exempt from both caps.
+  ///
+  /// Admins schedule appointments on a customer's behalf and create test
+  /// appointments, so the caps are skipped for them. Set this to false to hold
+  /// admins to the same caps as customers.
+  static const bool adminsExempt = true;
+
+  /// Whether the caps apply to the given user.
+  ///
+  /// Admins skip the caps only while [adminsExempt] is enabled.
+  static bool appliesTo({required bool isAdmin}) => !(adminsExempt && isAdmin);
 
   /// The first cap reached by the given counts, or null when a booking is
   /// still allowed.
@@ -508,4 +522,29 @@ abstract final class ServiceAreaCoverage {
     if (normalized.length < 3) return false;
     return allowedPostalPrefixes.contains(normalized.substring(0, 3));
   }
+}
+
+// ============================================================================
+// APP DOWNLOADS
+// ============================================================================
+
+/// Where customers can get the mobile apps and the public website.
+///
+/// The web build hosted at `https://gta-gas.ca/booking/app/` shows the full app
+/// on desktop screens and offers these links instead on phones. The static
+/// phone page in `web/index.html` carries the same links, so keep the two in step
+/// when a store listing changes.
+abstract final class AppDownload {
+  /// The public marketing site the app is served under.
+  static const String websiteUrl = 'https://gta-gas.ca';
+
+  /// The Android listing on Google Play.
+  static const String playStoreUrl =
+      'https://play.google.com/store/apps/details?id=com.gtagas.bserv';
+
+  /// The iOS listing on the App Store.
+  ///
+  /// Left empty until the iOS app is published: the download screen hides the
+  /// App Store button while this is empty rather than open a dead link.
+  static const String appStoreUrl = '';
 }

@@ -9,6 +9,7 @@ import '../data/blocked_phones/blocked_phone_repository.dart';
 import '../data/content/business_content_repository.dart';
 import '../data/content/work_notes_repository.dart';
 import '../data/maintenance/maintenance_reminder_repository.dart';
+import '../data/todo/todo_repository.dart';
 import '../features/announcements/announcements_screen.dart';
 import '../features/auth/admin_login_screen.dart';
 import '../features/booking/blockoff_time_screen.dart';
@@ -19,6 +20,7 @@ import '../features/maintenance/maintenance_screen.dart';
 import '../features/review/review_booking_details_screen.dart';
 import '../features/review/review_bookings_screen.dart';
 import '../features/service_area/service_area_map.dart';
+import '../features/todo/todo_screen.dart';
 import '../features/worknotes/worknotes_screen.dart';
 import '../l10n/app_localizations.dart';
 import '../services/auth_gateway.dart';
@@ -43,6 +45,7 @@ enum _ShellMenuAction {
   blockOff,
   workNotes,
   maintenance,
+  todo,
   eula,
   info,
 }
@@ -62,6 +65,7 @@ class BookServiceShell extends StatefulWidget {
     required this.businessContentRepository,
     required this.workNotesRepository,
     required this.maintenanceRepository,
+    required this.todoRepository,
     required this.isLeftHanded,
     required this.onToggleHandedness,
     required this.onToggleTheme,
@@ -75,6 +79,7 @@ class BookServiceShell extends StatefulWidget {
   final BusinessContentRepository businessContentRepository;
   final WorkNotesRepository workNotesRepository;
   final MaintenanceReminderRepository maintenanceRepository;
+  final TodoRepository todoRepository;
   final bool isLeftHanded;
   final VoidCallback onToggleHandedness;
   final ValueChanged<bool> onToggleTheme;
@@ -101,6 +106,7 @@ class _BookServiceShellState extends State<BookServiceShell> {
   _SharedQuery<List<BookedSlot>>? _bookedSlotsQuery;
   bool _showWorkNotes = false;
   bool _showMaintenanceScreen = false;
+  bool _showTodoScreen = false;
   BookTabStep _bookingStep = BookTabStep.serviceArea;
 
   Stream<List<BlockedOffTime>> get _blockedOffTimes => _blockedOffTimesQuery ??=
@@ -130,6 +136,7 @@ class _BookServiceShellState extends State<BookServiceShell> {
       _ShellMenuAction.blockOff => localizations.blockOff,
       _ShellMenuAction.workNotes => localizations.workNotes,
       _ShellMenuAction.maintenance => localizations.maintenance,
+      _ShellMenuAction.todo => localizations.todo,
       _ShellMenuAction.eula => localizations.eula,
       _ShellMenuAction.info => localizations.info,
     };
@@ -143,6 +150,7 @@ class _BookServiceShellState extends State<BookServiceShell> {
       _ShellMenuAction.blockOff => Icons.event_busy_outlined,
       _ShellMenuAction.workNotes => Icons.work_outline,
       _ShellMenuAction.maintenance => Icons.home_repair_service_outlined,
+      _ShellMenuAction.todo => Icons.checklist,
       _ShellMenuAction.eula => Icons.description_outlined,
       _ShellMenuAction.info => Icons.info_outline,
     };
@@ -218,6 +226,7 @@ class _BookServiceShellState extends State<BookServiceShell> {
                   BookingSchedule.cancellationLeadWorkdays,
                 ),
               ),
+              _infoBullet(localizations.infoMaintenance),
               _infoBullet(localizations.infoLoginPrivacy),
               _infoBullet(localizations.infoPrivacyConfidentiality),
               _infoBullet(localizations.infoDataPrivacy),
@@ -301,6 +310,7 @@ class _BookServiceShellState extends State<BookServiceShell> {
         _ShellMenuAction.blockOff,
         _ShellMenuAction.workNotes,
         _ShellMenuAction.maintenance,
+        _ShellMenuAction.todo,
       ],
     ];
 
@@ -328,6 +338,7 @@ class _BookServiceShellState extends State<BookServiceShell> {
                           _showReviewDetailsScreen = false;
                           _showWorkNotes = false;
                           _showMaintenanceScreen = false;
+                          _showTodoScreen = false;
                           _reviewDate = null;
                         });
                         _returnToLanding();
@@ -346,6 +357,7 @@ class _BookServiceShellState extends State<BookServiceShell> {
                     _showBlockoffScreen = false;
                     _showWorkNotes = false;
                     _showMaintenanceScreen = false;
+                    _showTodoScreen = false;
                     _showReviewScreen = true;
                   });
                 } else if (action == _ShellMenuAction.blockOff) {
@@ -354,6 +366,7 @@ class _BookServiceShellState extends State<BookServiceShell> {
                     _showReviewScreen = false;
                     _showWorkNotes = false;
                     _showMaintenanceScreen = false;
+                    _showTodoScreen = false;
                     _showBlockoffScreen = true;
                   });
                 } else if (action == _ShellMenuAction.workNotes) {
@@ -362,6 +375,7 @@ class _BookServiceShellState extends State<BookServiceShell> {
                     _showReviewScreen = false;
                     _showBlockoffScreen = false;
                     _showMaintenanceScreen = false;
+                    _showTodoScreen = false;
                     _showWorkNotes = true;
                   });
                 } else if (action == _ShellMenuAction.maintenance) {
@@ -370,7 +384,17 @@ class _BookServiceShellState extends State<BookServiceShell> {
                     _showReviewScreen = false;
                     _showBlockoffScreen = false;
                     _showWorkNotes = false;
+                    _showTodoScreen = false;
                     _showMaintenanceScreen = true;
+                  });
+                } else if (action == _ShellMenuAction.todo) {
+                  setState(() {
+                    _showReviewDetailsScreen = false;
+                    _showReviewScreen = false;
+                    _showBlockoffScreen = false;
+                    _showWorkNotes = false;
+                    _showMaintenanceScreen = false;
+                    _showTodoScreen = true;
                   });
                 } else if (action == _ShellMenuAction.eula) {
                   _showEulaDialog(localizations);
@@ -453,6 +477,14 @@ class _BookServiceShellState extends State<BookServiceShell> {
         icon: const Icon(Icons.arrow_back),
       );
     }
+    if (_showTodoScreen) {
+      return IconButton(
+        key: const ValueKey('todo-back'),
+        tooltip: localizations.back,
+        onPressed: _leaveTodoScreen,
+        icon: const Icon(Icons.arrow_back),
+      );
+    }
     if (_showReviewDetailsScreen) {
       return IconButton(
         key: const ValueKey('review-details-back'),
@@ -521,6 +553,8 @@ class _BookServiceShellState extends State<BookServiceShell> {
         ? localizations.workNotes
         : _showMaintenanceScreen
         ? localizations.maintenance
+        : _showTodoScreen
+        ? localizations.todo
         : _showBlockoffScreen
         ? localizations.blockOffTitle
         : _showReviewDetailsScreen || _showReviewScreen
@@ -537,6 +571,7 @@ class _BookServiceShellState extends State<BookServiceShell> {
         !_showAdminLogin &&
         !_showWorkNotes &&
         !_showMaintenanceScreen &&
+        !_showTodoScreen &&
         !_showBlockoffScreen &&
         !_showReviewScreen &&
         !_showReviewDetailsScreen &&
@@ -584,6 +619,11 @@ class _BookServiceShellState extends State<BookServiceShell> {
           ? WorkNotesScreen(repository: widget.workNotesRepository)
           : _showMaintenanceScreen
           ? MaintenanceScreen(repository: widget.maintenanceRepository)
+          : _showTodoScreen
+          ? TodoScreen(
+              repository: widget.todoRepository,
+              isLeftHanded: widget.isLeftHanded,
+            )
           : _showReviewDetailsScreen
           ? ReviewBookingDetailsScreen(
               date: _reviewDate ?? DateUtils.dateOnly(DateTime.now()),
@@ -645,6 +685,7 @@ class _BookServiceShellState extends State<BookServiceShell> {
                 NextAppointmentScreen(
                   isAuthenticated: widget.isAuthenticated,
                   appointmentRepository: widget.appointmentRepository,
+                  blockedPhoneRepository: widget.blockedPhoneRepository,
                   onLoginRequested: () => _showLogin(returnIndex: 2),
                   onBookRequested: _showBook,
                 ),
@@ -668,6 +709,7 @@ class _BookServiceShellState extends State<BookServiceShell> {
         _showAdminLogin ||
         _showWorkNotes ||
         _showMaintenanceScreen ||
+        _showTodoScreen ||
         _showReviewScreen ||
         _showReviewDetailsScreen ||
         _showBlockoffScreen;
@@ -687,6 +729,7 @@ class _BookServiceShellState extends State<BookServiceShell> {
         _showBlockoffScreen = false;
         _showWorkNotes = false;
         _showMaintenanceScreen = false;
+        _showTodoScreen = false;
         _showAdminLogin = false;
       }),
       destinations: [
@@ -766,6 +809,10 @@ class _BookServiceShellState extends State<BookServiceShell> {
 
   void _leaveMaintenanceScreen() {
     setState(() => _showMaintenanceScreen = false);
+  }
+
+  void _leaveTodoScreen() {
+    setState(() => _showTodoScreen = false);
   }
 
   void _leaveReviewDetailsScreen() {

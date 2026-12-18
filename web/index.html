@@ -1,46 +1,154 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
+    The booking app is served from https://gta-gas.ca/booking/app/, so asset
+    URLs resolve against that path. `flutter build web --base-href /booking/app/`
+    replaces the placeholder below with the value it was given.
   -->
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="GTA Gas - book a service appointment.">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="bserv">
+  <meta name="apple-mobile-web-app-title" content="GTA Gas">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>bserv</title>
+  <title>GTA Gas</title>
   <link rel="manifest" href="manifest.json">
+
+  <style>
+    /* The phone "download the app" page, shown instead of the Flutter app when
+       the script at the end of the body detects a phone. */
+    html, body { height: 100%; }
+    body { margin: 0; }
+    body.download-app {
+      background: #ffffff;
+      color: #1f1f1f;
+      font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      body.download-app { background: #121212; color: #e8e8e8; }
+    }
+    #download-app {
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 32px;
+      text-align: center;
+    }
+    #download-app[hidden] { display: none; }
+    #download-app .logo { height: 48px; margin-bottom: 24px; }
+    #download-app .logo-dark { display: none; }
+    @media (prefers-color-scheme: dark) {
+      #download-app .logo-light { display: none; }
+      #download-app .logo-dark { display: block; }
+    }
+    #download-app h1 { font-size: 24px; margin: 0 0 12px; }
+    #download-app p {
+      font-size: 15px;
+      line-height: 1.45;
+      margin: 0 0 28px;
+      max-width: 360px;
+    }
+    #download-app .store-button {
+      display: block;
+      width: 100%;
+      max-width: 320px;
+      box-sizing: border-box;
+      margin: 0 auto 12px;
+      padding: 14px 20px;
+      border-radius: 999px;
+      background: #1a73e8;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    #download-app .store-button[hidden] { display: none; }
+    #download-app .continue-button {
+      margin-top: 12px;
+      padding: 8px 16px;
+      border: 0;
+      background: none;
+      color: #1a73e8;
+      font-size: 14px;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+  </style>
 </head>
 <body>
   <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
-
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
+    Phone visitors are offered the mobile app instead of the Flutter app so the
+    booking flow runs natively. Keep these links in step with `AppDownload` in
+    `lib/app/app_config.dart`. Replace the App Store href with the real listing;
+    the script hides the button while it still contains REPLACE_ME.
   -->
-  <script src="flutter_bootstrap.js" async></script>
+  <div id="download-app" hidden>
+    <img class="logo logo-light" src="assets/assets/images/logo_light3.png" alt="GTA Gas">
+    <img class="logo logo-dark" src="assets/assets/images/logo_dark3.png" alt="GTA Gas">
+    <h1>Get the GTA Gas app</h1>
+    <p>Booking works best in the mobile app. Download it to book, manage and track your appointments.</p>
+    <a id="download-app-android" class="store-button"
+       href="https://play.google.com/store/apps/details?id=com.gtagas.bserv"
+       rel="noopener">Get it on Google Play</a>
+    <a id="download-app-ios" class="store-button"
+       href="REPLACE_ME_WITH_APP_STORE_URL"
+       rel="noopener">Download on the App Store</a>
+    <button id="download-app-continue" class="continue-button" type="button">Continue on this site</button>
+  </div>
+
+  <script>
+    (function () {
+      var userAgent = navigator.userAgent || '';
+      var isPhone =
+        /Android.*Mobile|iPhone|iPod|IEMobile|Opera Mini/i.test(userAgent) ||
+        window.matchMedia('(max-width: 700px)').matches;
+
+      // Loads the Flutter app. Runs straight away on a desktop, or after the
+      // visitor chooses to continue past the phone download page.
+      var started = false;
+      function startApp() {
+        if (started) return;
+        started = true;
+        var script = document.createElement('script');
+        script.src = 'flutter_bootstrap.js';
+        script.async = true;
+        document.body.appendChild(script);
+      }
+
+      if (!isPhone) {
+        startApp();
+        return;
+      }
+
+      var ios = document.getElementById('download-app-ios');
+      if (ios && ios.getAttribute('href').indexOf('REPLACE_ME') !== -1) {
+        ios.hidden = true;
+      }
+
+      document.body.classList.add('download-app');
+      document.getElementById('download-app').hidden = false;
+      document.getElementById('download-app-continue')
+        .addEventListener('click', function () {
+          document.getElementById('download-app').hidden = true;
+          document.body.classList.remove('download-app');
+          startApp();
+        });
+    })();
+  </script>
 </body>
 </html>
+

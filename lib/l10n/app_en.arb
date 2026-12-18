@@ -22,6 +22,7 @@
   "nextAppointment": "Next appointment",
   "signInToSeeNextAppointment": "Sign in to see your next appointment.",
   "noNextAppointment": "You don't have any appointments yet.",
+  "previousAppointments": "Previous appointments",
   "nextAppointmentLoadFailed": "Could not load your next appointment. Please try again.",
   "appointmentDateLabel": "Date",
   "appointmentTimeLabel": "Time",
@@ -56,6 +57,9 @@
   "markScheduled": "Schedule",
   "markCancelled": "Cancel",
   "statusUpdateFailed": "Could not update the appointment status. Try again.",
+  "sendReminders": "Send maintenance reminders",
+  "stopReminders": "Stop maintenance reminders",
+  "serviceTypeUpdateFailed": "Could not update the service type. Try again.",
   "cancelAppointment": "Cancel",
   "cancelAppointmentPrompt": "Are you sure?",
   "cancelAppointmentMessage": "This will cancel your appointment and free the time slot for another customer.",
@@ -97,6 +101,7 @@
   "infoLoginPrivacy": "The sign-in you provide (for example, through Google or another provider) is used only to confirm that a real client is making the booking. We do not collect any of the information stored by your provider, including your email address.",
   "infoPrivacyConfidentiality": "We are committed to protecting your privacy and keeping your personal information, your property information, and your private life confidential — except where the law requires otherwise.",
   "infoDataPrivacy": "We do not share or sell the details you provide in the booking to anyone. Your data is used only internally and is stored securely.",
+  "infoMaintenance": "We may contact you about maintaining the system or appliance we serviced, following the schedule recommended for your equipment by the industry and its manufacturer. You can opt out of these reminders at any time on request.",
   "menuActionComingSoon": "{item} is not available yet.",
   "@menuActionComingSoon": {
     "placeholders": {
@@ -109,6 +114,7 @@
   "selectServiceArea": "Select Service Area",
   "tapServiceArea": "Tap a highlighted area to continue.",
   "typeOfService": "Type of service",
+  "serviceTypeNotSet": "Not set",
   "continueBooking": "Continue",
   "chooseAppointmentDateAndTime": "Choose appointment date and time",
   "serviceAreaForBooking": "Service area: {area}",
@@ -278,5 +284,18 @@
   "maintenanceStop": "Stop",
   "maintenanceStopPrompt": "Stop these reminders for this customer? No further maintenance reminders will be created for this service.",
   "maintenanceStopped": "Reminders stopped for this service.",
-  "loginComingSoon": "Sign in will be available soon."
+  "todo": "To-do",
+  "todoHint": "Type a to-do item",
+  "todoRemoveTooltip": "Remove item",
+  "todoSaveFailed": "Could not save the to-do item. Try again.",
+  "todoRemoveFailed": "Could not remove the to-do item. Try again.",
+  "todoToggleFailed": "Could not update the to-do item. Try again.",
+  "todoLoadFailed": "Could not load the to-do items. Try again.",
+  "loginComingSoon": "Sign in will be available soon.",
+  "downloadAppTitle": "Get the GTA Gas app",
+  "downloadAppBody": "Booking works best in the mobile app. Download it to book, manage and track your appointments.",
+  "downloadAppAndroid": "Get it on Google Play",
+  "downloadAppIos": "Download on the App Store",
+  "downloadAppContinueOnWeb": "Continue on this site",
+  "downloadAppUnavailable": "Could not open the store. Try again."
 }

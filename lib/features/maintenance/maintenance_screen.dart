@@ -11,8 +11,10 @@ import '../../services/maintenance_sms.dart';
 ///
 /// Opening the screen generates the reminders that have come due inside
 /// [MaintenanceCalendar.lookAheadDays]; from then on the list follows Firestore.
-/// Each card can send its pre-filled SMS, skip the current occurrence, stop the
-/// recurrence, or edit the message the SMS will carry.
+/// Each card can edit the message the SMS will carry, send the pre-filled SMS,
+/// skip the current occurrence, or stop the recurrence. Sending keeps the card
+/// in place with its due date; opening the screen on a later day rolls it
+/// forward to its next occurrence.
 class MaintenanceScreen extends StatefulWidget {
   const MaintenanceScreen({super.key, required this.repository});
 
@@ -158,21 +160,35 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(localizations.maintenanceEditMessage),
-        content: TextFormField(
-          key: const ValueKey('maintenance-message-field'),
-          initialValue: reminder.message,
-          autofocus: true,
-          minLines: 4,
-          maxLines: 8,
-          maxLength: 1000,
-          keyboardType: TextInputType.multiline,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(
-            labelText: localizations.maintenanceMessage,
-            alignLabelWithHint: true,
-            border: const OutlineInputBorder(),
-          ),
-          onChanged: (value) => draft = value,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (reminder.adminNote.isNotEmpty) ...[
+              Text(
+                reminder.adminNote,
+                key: const ValueKey('maintenance-edit-admin-note'),
+                style: Theme.of(dialogContext).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 12),
+            ],
+            TextFormField(
+              key: const ValueKey('maintenance-message-field'),
+              initialValue: reminder.message,
+              autofocus: true,
+              minLines: 4,
+              maxLines: 8,
+              maxLength: 1000,
+              keyboardType: TextInputType.multiline,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(
+                labelText: localizations.maintenanceMessage,
+                alignLabelWithHint: true,
+                border: const OutlineInputBorder(),
+              ),
+              onChanged: (value) => draft = value,
+            ),
+          ],
         ),
         actions: [
           TextButton(
@@ -273,6 +289,9 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
     final colorScheme = theme.colorScheme;
     final isOverdue = reminder.dueOn.isBefore(today);
     final isBusy = _busyIds.contains(reminder.id);
+    // A reminder that was already sent stays on screen with its Edit button
+    // outlined until it rolls forward on a later day.
+    final wasSent = reminder.wasSent;
     final date = MaterialLocalizations.of(context)
         .formatMediumDate(reminder.dueOn);
     final dateLabel = isOverdue
@@ -329,26 +348,45 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
             ),
             const SizedBox(height: 12),
             Text(reminder.message, style: theme.textTheme.bodyMedium),
+            if (reminder.adminNote.isNotEmpty) ...[
+              const Divider(),
+              Text(
+                reminder.adminNote,
+                key: ValueKey('maintenance-admin-note-${reminder.id}'),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                FilledButton.icon(
+                wasSent
+                    ? OutlinedButton.icon(
+                        key: ValueKey('maintenance-edit-${reminder.id}'),
+                        onPressed: isBusy
+                            ? null
+                            : () => _editMessage(localizations, reminder),
+                        icon: const Icon(Icons.edit_outlined),
+                        label: Text(localizations.edit),
+                      )
+                    : FilledButton.icon(
+                        key: ValueKey('maintenance-edit-${reminder.id}'),
+                        onPressed: isBusy
+                            ? null
+                            : () => _editMessage(localizations, reminder),
+                        icon: const Icon(Icons.edit_outlined),
+                        label: Text(localizations.edit),
+                      ),
+                OutlinedButton.icon(
                   key: ValueKey('maintenance-send-${reminder.id}'),
                   onPressed: isBusy
                       ? null
                       : () => _sendSms(localizations, reminder),
                   icon: const Icon(Icons.sms_outlined),
                   label: Text(localizations.maintenanceSendSms),
-                ),
-                OutlinedButton.icon(
-                  key: ValueKey('maintenance-edit-${reminder.id}'),
-                  onPressed: isBusy
-                      ? null
-                      : () => _editMessage(localizations, reminder),
-                  icon: const Icon(Icons.edit_outlined),
-                  label: Text(localizations.edit),
                 ),
                 TextButton(
                   key: ValueKey('maintenance-skip-${reminder.id}'),

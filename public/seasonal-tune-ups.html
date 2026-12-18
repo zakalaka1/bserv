@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Seasonal Tune-Ups — GTA Gas</title>
+  <meta name="description"
+    content="What a seasonal tune-up covers, when to book the cooling and heating visits in Toronto, and why two visits a year keep a system efficient." />
+  <meta name="theme-color" content="#f7f9fc" />
+  <meta property="og:title" content="Seasonal Tune-Ups — GTA Gas" />
+  <meta property="og:description" content="Two visits a year, one for cooling and one for heating — what we check and when to book." />
+  <meta property="og:type" content="article" />
+
+  <!-- Set the theme before paint to avoid a light flash -->
+  <script>
+    (function () {
+      try {
+        var stored = localStorage.getItem("gtagas-theme");
+        if (stored === "dark" || (!stored && matchMedia("(prefers-color-scheme: dark)").matches)) {
+          document.documentElement.classList.add("dark");
+        }
+      } catch (e) { /* storage unavailable */ }
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="js/main.js" defer></script>
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <button class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="site-menu">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 6h16" />
+          <path d="M4 12h16" />
+          <path d="M4 18h16" />
+        </svg>
+      </button>
+
+      <a href="index.html" class="brand" aria-label="GTA Gas home">
+        <span class="brand-badge" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path
+              d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+          </svg>
+        </span>
+        <span class="brand-name">GTA <span class="brand-accent">Gas</span></span>
+      </a>
+
+      <div class="header-actions">
+        <a class="header-phone" data-phone-link>
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path
+              d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+          </svg>
+          <span data-phone-number></span>
+        </a>
+
+        <button class="theme-toggle" type="button" aria-label="Toggle dark mode" aria-pressed="false">
+          <svg class="icon-moon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+            aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+          <svg class="icon-sun" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+            aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2" />
+            <path d="M12 20v2" />
+            <path d="m4.93 4.93 1.41 1.41" />
+            <path d="m17.66 17.66 1.41 1.41" />
+            <path d="M2 12h2" />
+            <path d="M20 12h2" />
+            <path d="m6.34 17.66-1.41 1.41" />
+            <path d="m19.07 4.93-1.41 1.41" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Slide-out menu -->
+  <div class="drawer" id="site-menu" aria-hidden="true">
+    <div class="drawer-backdrop" data-drawer-close aria-hidden="true"></div>
+
+    <div class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="menu-title" tabindex="-1">
+      <div class="drawer-head">
+        <p class="drawer-title" id="menu-title">Menu</p>
+        <button class="drawer-close" type="button" data-drawer-close aria-label="Close menu">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="drawer-body">
+        <nav class="drawer-section" aria-labelledby="menu-services">
+          <h2 class="drawer-heading" id="menu-services">Services</h2>
+          <ul class="drawer-links">
+            <li class="drawer-sub">
+              <button class="drawer-link drawer-sub-toggle" type="button" aria-expanded="false"
+                aria-controls="install-submenu">
+                <span>Install</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </button>
+              <ul class="drawer-sublinks" id="install-submenu" hidden>
+                <li>
+                  <a class="drawer-link drawer-sublink" href="#"><span>A/C</span></a>
+                </li>
+                <li>
+                  <a class="drawer-link drawer-sublink" href="#"><span>Boiler</span></a>
+                </li>
+                <li>
+                  <a class="drawer-link drawer-sublink" href="#"><span>Furnace / Heat pump</span></a>
+                </li>
+              </ul>
+            </li>
+            <li>
+              <a class="drawer-link" href="index.html#fix">
+                <span>Repairs</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </a>
+            </li>
+            <li>
+              <a class="drawer-link" href="index.html#emergency">
+                <span>Emergency service</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </a>
+            </li>
+            <li>
+              <a class="drawer-link" href="#">
+                <span>Maintenance plans</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </a>
+            </li>
+          </ul>
+        </nav>
+
+        <nav class="drawer-section" aria-labelledby="menu-company">
+          <h2 class="drawer-heading" id="menu-company">Company</h2>
+          <ul class="drawer-links">
+            <li>
+              <a class="drawer-link" href="#">
+                <span>About</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </a>
+            </li>
+            <li>
+              <a class="drawer-link" href="#">
+                <span>Careers</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </a>
+            </li>
+            <li>
+              <a class="drawer-link" href="#">
+                <span>Reviews</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </a>
+            </li>
+          </ul>
+        </nav>
+
+        <nav class="drawer-section" aria-labelledby="menu-support">
+          <h2 class="drawer-heading" id="menu-support">Support</h2>
+          <ul class="drawer-links">
+            <li>
+              <a class="drawer-link" href="#">
+                <span>Service area</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </a>
+            </li>
+            <li>
+              <a class="drawer-link" href="#">
+                <span>Contact</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </a>
+            </li>
+            <li>
+              <a class="drawer-link" href="#">
+                <span>FAQs</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </a>
+            </li>
+            <li>
+              <a class="drawer-link" href="#">
+                <span>Warranty</span>
+                <svg class="drawer-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+
+      <div class="drawer-foot">
+        <a class="drawer-call" data-phone-link>
+          <span class="drawer-call-icon" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path
+                d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+            </svg>
+          </span>
+          <span class="drawer-call-text">
+            <span class="drawer-call-label">24/7 emergency line</span>
+            <span class="drawer-call-number" data-phone-number></span>
+          </span>
+        </a>
+        <p class="drawer-note">TSSA Reg. #0000 &middot; Licensed &amp; insured</p>
+      </div>
+    </div>
+  </div>
+
+  <main class="article">
+    <div class="article-inner">
+      <a class="back-btn" href="index.html#install">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 12H5" />
+          <path d="m12 19-7-7 7-7" />
+        </svg>
+        <span>Back to services</span>
+      </a>
+
+      <article class="article-body">
+        <header class="article-head">
+          <p class="article-kicker">Install &middot; Maintenance</p>
+          <h1 class="article-title">Seasonal tune&#8209;ups</h1>
+          <p class="article-lede">Two visits a year — one for cooling, one for heating — are the cheapest way to keep
+            a furnace, heat pump, or A/C at its rated efficiency, and to catch the small faults that turn into
+            no-heat calls in January.</p>
+          <ul class="article-meta">
+            <li>Updated October 2026</li>
+            <li>6 min read</li>
+            <li>GTA Gas service team</li>
+          </ul>
+        </header>
+
+        <div class="article-prose">
+          <figure class="article-figure">
+            <svg class="figure-art" viewBox="0 0 1200 520" role="img" aria-labelledby="fig-hero-title">
+              <title id="fig-hero-title">A house with a furnace indoors and a heat pump outdoors, joined by airflow
+                paths, between a snowflake and a sun</title>
+
+              <circle class="fa-halo" cx="946" cy="170" r="134" />
+              <circle class="fa-halo" cx="1026" cy="112" r="64" />
+
+              <g class="fa-warm">
+                <circle cx="1026" cy="112" r="27" />
+                <path
+                  d="M1026 64v-15M1026 175v-15M978 112h-15M1089 112h-15M993 79l-11-11M1070 156l-11-11M1059 79l11-11M993 145l11 11" />
+              </g>
+
+              <g class="fa-cool">
+                <path d="M168 100v76" />
+                <path d="M135 118l66 40" />
+                <path d="M201 118l-66 40" />
+                <circle class="fa-dot" cx="168" cy="138" r="5" />
+              </g>
+
+              <path class="fa-line" d="M96 444h1008" />
+
+              <rect class="fa-panel" x="534" y="210" width="36" height="60" rx="6" />
+              <rect class="fa-panel" x="270" y="316" width="320" height="128" rx="12" />
+              <path class="fa-panel" d="M234 320 430 178l196 142z" />
+
+              <rect class="fa-panel" x="376" y="350" width="66" height="52" rx="10" />
+              <path class="fa-line" d="M409 350v52M376 376h66" />
+              <rect class="fa-cool-soft" x="294" y="368" width="58" height="76" rx="10" />
+
+              <rect class="fa-panel" x="474" y="352" width="86" height="92" rx="10" />
+              <path class="fa-line" d="M490 372h54M490 388h54" />
+              <path class="fa-fix"
+                d="M517 430c-9 0-15-7-15-15 0-8 6-13 12-19 1 6 4 8 7 11-1-6 0-11 4-14 2 7 8 12 8 22 0 9-7 15-16 15z" />
+
+              <rect class="fa-panel" x="692" y="356" width="154" height="88" rx="16" />
+              <circle class="fa-cool" cx="740" cy="400" r="27" />
+              <path class="fa-cool" d="M740 400c0-15 12-27 27-27" />
+              <path class="fa-line" d="M786 380h24M786 400h24M786 420h24" />
+
+              <g class="fa-air">
+                <path d="M686 382c-34 2-48-20-90-26" />
+                <path d="M686 402c-42 0-54-14-94-14" />
+                <path d="M686 422c-34-2-48 10-90 14" />
+              </g>
+
+              <circle class="fa-fix-soft" cx="203" cy="406" r="33" />
+              <path class="fa-fix" d="m188 406 11 12 20-25" />
+            </svg>
+            <figcaption>Your system does its heaviest work twice a year: the first hot week of summer and the first
+              cold snap in the fall. Tune-ups are booked just ahead of both.</figcaption>
+          </figure>
+
+          <p>Most breakdowns we are called out to in February and July were visible months earlier: a filter packed
+            with dust, a condenser coil clogged with pollen, a capacitor that had started to swell. A tune-up is a
+            scheduled hour where a technician looks for exactly those things — before they cost you a weekend
+            without heat or a night without cooling.</p>
+
+          <ul class="fact-grid">
+            <li class="fact">
+              <span class="fact-value">2</span>
+              <span class="fact-label">visits a year, spring and fall</span>
+            </li>
+            <li class="fact">
+              <span class="fact-value">~60 min</span>
+              <span class="fact-label">per visit for most equipment</span>
+            </li>
+            <li class="fact">
+              <span class="fact-value">Up to 15%</span>
+              <span class="fact-label">efficiency lost to a dirty filter and coil</span>
+            </li>
+          </ul>
+
+          <h2 id="why-twice-a-year">Why twice a year</h2>
+          <p>Heating and cooling put stress on different parts of the same system, so each season gets its own
+            checklist. Spring is about the cooling side — refrigerant charge, coil cleanliness, condensate drainage.
+            Fall is about the heating side — heat exchanger, burners, ignition, and airflow. Splitting the work keeps
+            each visit to about an hour and lines it up with the moment the equipment is about to work hardest.</p>
+          <p>It also protects the warranty. Most manufacturers ask for documented annual maintenance, and a record
+            of both visits is the first thing an adjuster looks for when a compressor or a heat exchanger fails.</p>
+
+          <h2 id="what-we-check">What we check</h2>
+          <p>Every tune-up follows the same checklist, adjusted for what you run. You get the readings and photos for
+            each item, whether or not anything needs attention.</p>
+
+          <div class="check-grid">
+            <section class="check-card">
+              <h3>
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                  aria-hidden="true">
+                  <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2" />
+                  <path d="M9.6 4.6A2 2 0 1 1 11 8H2" />
+                  <path d="M12.6 19.4A2 2 0 1 0 14 16H2" />
+                </svg>
+                <span>Airflow &amp; filter</span>
+              </h3>
+              <ul class="check-list">
+                <li>Fresh filter fitted, blower cleaned</li>
+                <li>Static pressure measured at the plenum</li>
+                <li>Supply and return registers checked</li>
+              </ul>
+            </section>
+
+            <section class="check-card">
+              <h3>
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                  aria-hidden="true">
+                  <path d="M2 12h20" />
+                  <path d="M12 2v20" />
+                  <path d="m20 16-4-4 4-4" />
+                  <path d="m4 8 4 4-4 4" />
+                  <path d="m16 4-4 4-4-4" />
+                  <path d="m8 20 4-4 4 4" />
+                </svg>
+                <span>Cooling circuit</span>
+              </h3>
+              <ul class="check-list">
+                <li>Condenser coil washed, fins straightened</li>
+                <li>Refrigerant charge verified by superheat</li>
+                <li>Condensate trap cleared and pan treated</li>
+              </ul>
+            </section>
+
+            <section class="check-card">
+              <h3>
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                  aria-hidden="true">
+                  <path
+                    d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+                </svg>
+                <span>Heating &amp; safety</span>
+              </h3>
+              <ul class="check-list">
+                <li>Burners cleaned, flame sensor checked</li>
+                <li>Heat exchanger inspected for cracks</li>
+                <li>Flue draft and CO readings logged</li>
+              </ul>
+            </section>
+
+            <section class="check-card">
+              <h3>
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                  aria-hidden="true">
+                  <path d="M4 21v-7" />
+                  <path d="M4 10V3" />
+                  <path d="M12 21v-9" />
+                  <path d="M12 8V3" />
+                  <path d="M20 21v-5" />
+                  <path d="M20 12V3" />
+                  <path d="M2 14h4" />
+                  <path d="M10 8h4" />
+                  <path d="M18 16h4" />
+                </svg>
+                <span>Controls &amp; report</span>
+              </h3>
+              <ul class="check-list">
+                <li>Thermostat calibrated, schedule reviewed</li>
+                <li>Safety switches and float tested</li>
+                <li>Photo report in your inbox the same day</li>
+              </ul>
+            </section>
+          </div>
+
+          <h2 id="two-visits">Two visits, four seasons</h2>
+          <p>Book the cooling work in spring, before the first heat wave, and the heating work in the fall, before
+            the first cold snap. Both windows are a guideline: the GTA's first 30&nbsp;&deg;C day and first
+            &minus;10&nbsp;&deg;C night move year to year, so we schedule by weather rather than by the calendar.</p>
+
+          <figure class="article-figure article-figure--plain">
+            <div class="timeline-panel">
+              <ol class="timeline">
+                <li class="tl-item tl-item--cool">
+                  <span class="tl-dot" aria-hidden="true"></span>
+                  <span class="tl-season">Spring</span>
+                  <span class="tl-visit">Cooling tune&#8209;up</span>
+                </li>
+                <li class="tl-item">
+                  <span class="tl-dot" aria-hidden="true"></span>
+                  <span class="tl-season">Summer</span>
+                  <span class="tl-visit tl-visit--muted">Service as needed</span>
+                </li>
+                <li class="tl-item tl-item--heat">
+                  <span class="tl-dot" aria-hidden="true"></span>
+                  <span class="tl-season">Fall</span>
+                  <span class="tl-visit">Heating tune&#8209;up</span>
+                </li>
+                <li class="tl-item">
+                  <span class="tl-dot" aria-hidden="true"></span>
+                  <span class="tl-season">Winter</span>
+                  <span class="tl-visit tl-visit--muted">24/7 emergency</span>
+                </li>
+              </ol>
+            </div>
+            <figcaption>Spring covers cooling, fall covers heating. In between, the 24/7 line is the backup.</figcaption>
+          </figure>
+
+          <blockquote class="article-quote">
+            <p>The cheapest repair is the one we find in May, while the system is still running.</p>
+            <cite>GTA Gas service team</cite>
+          </blockquote>
+
+          <h2 id="what-it-costs">What it costs</h2>
+          <p>A tune-up is a flat fee per visit. The number depends on the equipment — furnace, boiler, heat pump, or
+            A/C — and on whether the visit is part of a maintenance plan that covers both. We quote before the
+            technician starts, and anything we find along the way is approved by you first, in writing.</p>
+          <p>Unsure what your system needs? <a class="link" data-phone-link>Call the 24/7 line</a> and we will
+            tell you what the next available window looks like.</p>
+
+          <aside class="article-cta">
+            <h2>Put both visits on the calendar</h2>
+            <p>Tell us what you are running and we will book the next available window — usually within a week.</p>
+            <div class="article-cta-actions">
+              <a href="booking/?service=tune-up" class="btn btn--solid">
+                <span>Book a tune-up</span>
+              </a>
+              <a class="btn btn--ghost" data-phone-link>
+                <span data-phone-call></span>
+              </a>
+            </div>
+          </aside>
+        </div>
+      </article>
+
+      <a class="back-btn back-btn--end" href="index.html#install">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 12H5" />
+          <path d="m12 19-7-7 7-7" />
+        </svg>
+        <span>Back to services</span>
+      </a>
+    </div>
+  </main>
+
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a href="index.html" class="brand" aria-label="GTA Gas home">
+            <span class="brand-badge" aria-hidden="true">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path
+                  d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+              </svg>
+            </span>
+            <span class="brand-name">GTA <span class="brand-accent">Gas</span></span>
+          </a>
+          <p class="footer-tagline">Heating, cooling, and 24/7 emergency service for Toronto and the GTA.</p>
+
+          <div class="footer-social">
+            <a href="#" class="social-link" aria-label="Facebook">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                aria-hidden="true">
+                <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+              </svg>
+            </a>
+            <a href="#" class="social-link" aria-label="Instagram">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                aria-hidden="true">
+                <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+              </svg>
+            </a>
+            <a href="#" class="social-link" aria-label="X (Twitter)">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"
+                stroke="none" aria-hidden="true">
+                <path
+                  d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+              </svg>
+            </a>
+            <a href="#" class="social-link" aria-label="LinkedIn">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                aria-hidden="true">
+                <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
+                <rect width="4" height="12" x="2" y="9" />
+                <circle cx="4" cy="4" r="2" />
+              </svg>
+            </a>
+            <a href="#" class="social-link" aria-label="YouTube">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                aria-hidden="true">
+                <path
+                  d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" />
+                <path d="m10 15 5-3-5-3z" />
+              </svg>
+            </a>
+          </div>
+        </div>
+
+        <nav class="footer-col" aria-labelledby="footer-services">
+          <h3 class="footer-heading" id="footer-services">Services</h3>
+          <ul class="footer-links">
+            <li><a href="index.html#install">Install</a></li>
+            <li><a href="index.html#fix">Repairs</a></li>
+            <li><a href="index.html#emergency">Emergency service</a></li>
+            <li><a href="#">Maintenance plans</a></li>
+          </ul>
+        </nav>
+
+        <nav class="footer-col" aria-labelledby="footer-company">
+          <h3 class="footer-heading" id="footer-company">Company</h3>
+          <ul class="footer-links">
+            <li><a href="#">About</a></li>
+            <li><a href="#">Careers</a></li>
+            <li><a href="#">Reviews</a></li>
+          </ul>
+        </nav>
+
+        <nav class="footer-col" aria-labelledby="footer-support">
+          <h3 class="footer-heading" id="footer-support">Support</h3>
+          <ul class="footer-links">
+            <li><a href="#">Service area</a></li>
+            <li><a href="#">Contact</a></li>
+            <li><a href="#">FAQs</a></li>
+            <li><a href="#">Warranty</a></li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+
+    <div class="footer-lower">
+      <div class="footer-bottom">
+        <p>&copy; 2026 GTA Gas. All rights reserved.</p>
+        <p class="footer-meta">TSSA Reg. #0000 &middot; Licensed &amp; insured</p>
+        <ul class="footer-legal">
+          <li><a href="#">Privacy</a></li>
+          <li><a href="#">Terms</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+</body>
+
+</html>

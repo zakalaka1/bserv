@@ -226,6 +226,12 @@ abstract class AppLocalizations {
   /// **'You don\'t have any appointments yet.'**
   String get noNextAppointment;
 
+  /// No description provided for @previousAppointments.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous appointments'**
+  String get previousAppointments;
+
   /// No description provided for @nextAppointmentLoadFailed.
   ///
   /// In en, this message translates to:
@@ -430,6 +436,24 @@ abstract class AppLocalizations {
   /// **'Could not update the appointment status. Try again.'**
   String get statusUpdateFailed;
 
+  /// No description provided for @sendReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Send maintenance reminders'**
+  String get sendReminders;
+
+  /// No description provided for @stopReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop maintenance reminders'**
+  String get stopReminders;
+
+  /// No description provided for @serviceTypeUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update the service type. Try again.'**
+  String get serviceTypeUpdateFailed;
+
   /// No description provided for @cancelAppointment.
   ///
   /// In en, this message translates to:
@@ -592,6 +616,12 @@ abstract class AppLocalizations {
   /// **'We do not share or sell the details you provide in the booking to anyone. Your data is used only internally and is stored securely.'**
   String get infoDataPrivacy;
 
+  /// No description provided for @infoMaintenance.
+  ///
+  /// In en, this message translates to:
+  /// **'We may contact you about maintaining the system or appliance we serviced, following the schedule recommended for your equipment by the industry and its manufacturer. You can opt out of these reminders at any time on request.'**
+  String get infoMaintenance;
+
   /// No description provided for @menuActionComingSoon.
   ///
   /// In en, this message translates to:
@@ -621,6 +651,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Type of service'**
   String get typeOfService;
+
+  /// No description provided for @serviceTypeNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get serviceTypeNotSet;
 
   /// No description provided for @continueBooking.
   ///
@@ -1162,11 +1198,89 @@ abstract class AppLocalizations {
   /// **'Reminders stopped for this service.'**
   String get maintenanceStopped;
 
+  /// No description provided for @todo.
+  ///
+  /// In en, this message translates to:
+  /// **'To-do'**
+  String get todo;
+
+  /// No description provided for @todoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a to-do item'**
+  String get todoHint;
+
+  /// No description provided for @todoRemoveTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove item'**
+  String get todoRemoveTooltip;
+
+  /// No description provided for @todoSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the to-do item. Try again.'**
+  String get todoSaveFailed;
+
+  /// No description provided for @todoRemoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not remove the to-do item. Try again.'**
+  String get todoRemoveFailed;
+
+  /// No description provided for @todoToggleFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update the to-do item. Try again.'**
+  String get todoToggleFailed;
+
+  /// No description provided for @todoLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the to-do items. Try again.'**
+  String get todoLoadFailed;
+
   /// No description provided for @loginComingSoon.
   ///
   /// In en, this message translates to:
   /// **'Sign in will be available soon.'**
   String get loginComingSoon;
+
+  /// No description provided for @downloadAppTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Get the GTA Gas app'**
+  String get downloadAppTitle;
+
+  /// No description provided for @downloadAppBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking works best in the mobile app. Download it to book, manage and track your appointments.'**
+  String get downloadAppBody;
+
+  /// No description provided for @downloadAppAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Get it on Google Play'**
+  String get downloadAppAndroid;
+
+  /// No description provided for @downloadAppIos.
+  ///
+  /// In en, this message translates to:
+  /// **'Download on the App Store'**
+  String get downloadAppIos;
+
+  /// No description provided for @downloadAppContinueOnWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue on this site'**
+  String get downloadAppContinueOnWeb;
+
+  /// No description provided for @downloadAppUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the store. Try again.'**
+  String get downloadAppUnavailable;
 }
 
 class _AppLocalizationsDelegate

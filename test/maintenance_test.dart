@@ -259,6 +259,75 @@ void main() {
     });
   });
 
+  group('sentRolloverDue', () {
+    MaintenanceReminder reminder({
+      String? lastAction,
+      DateTime? lastActionAt,
+      bool stopped = false,
+    }) => MaintenanceReminder(
+      id: 'appointment__annual-boiler-service',
+      appointmentId: 'appointment',
+      ruleId: 'annual-boiler-service',
+      ruleLabel: 'Annual boiler service',
+      customerName: 'Jordan',
+      phone: '416-555-0182',
+      serviceType: 'boiler install',
+      completedOn: DateTime(2026, 2, 15),
+      dueOn: DateTime(2026, 10, 15),
+      message: 'Hi Jordan',
+      stopped: stopped,
+      lastAction: lastAction,
+      lastActionAt: lastActionAt,
+    );
+
+    test('keeps the card on the send day and rolls forward the next day', () {
+      final sent = reminder(
+        lastAction: 'sent',
+        lastActionAt: DateTime(2026, 10, 5, 23, 30),
+      );
+      expect(sentRolloverDue(sent, DateTime(2026, 10, 5, 8)), isFalse);
+      expect(sentRolloverDue(sent, DateTime(2026, 10, 6, 8)), isTrue);
+    });
+
+    test('ignores reminders that were not sent', () {
+      expect(sentRolloverDue(reminder(), DateTime(2026, 10, 6)), isFalse);
+      expect(
+        sentRolloverDue(
+          reminder(
+            lastAction: 'dismissed',
+            lastActionAt: DateTime(2026, 10, 5),
+          ),
+          DateTime(2026, 10, 6),
+        ),
+        isFalse,
+      );
+    });
+
+    test('ignores stopped reminders and sends without a timestamp', () {
+      expect(
+        sentRolloverDue(
+          reminder(
+            lastAction: 'sent',
+            lastActionAt: DateTime(2026, 10, 5),
+            stopped: true,
+          ),
+          DateTime(2026, 10, 6),
+        ),
+        isFalse,
+      );
+      expect(
+        sentRolloverDue(reminder(lastAction: 'sent'), DateTime(2026, 10, 6)),
+        isFalse,
+      );
+    });
+
+    test('wasSent only matches the sent marker', () {
+      expect(reminder(lastAction: 'sent').wasSent, isTrue);
+      expect(reminder(lastAction: 'dismissed').wasSent, isFalse);
+      expect(reminder().wasSent, isFalse);
+    });
+  });
+
   test('messageFor fills in the customer name', () {
     const rule = MaintenanceRule(
       id: 'welcome',

@@ -6,6 +6,20 @@
     "storage": {
         "rules": "storage.rules"
     },
+    "hosting": {
+        "public": "public",
+        "ignore": [
+            "firebase.json",
+            "**/.*",
+            "**/node_modules/**"
+        ],
+        "rewrites": [
+            {
+                "source": "/booking/app/**",
+                "destination": "/booking/app/index.html"
+            }
+        ]
+    },
     "emulators": {
         "auth": {
             "host": "127.0.0.1",

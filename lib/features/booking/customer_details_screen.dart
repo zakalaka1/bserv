@@ -130,10 +130,7 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
   String? _validatePhone(String? value, AppLocalizations localizations) {
     final phone = value?.trim() ?? '';
     if (phone.isEmpty) return localizations.phoneRequired;
-    if (!RegExp(r'^(?:\d{10}|\d{3}-\d{3}-\d{4}|\d{3}-\d{7})$')
-        .hasMatch(phone)) {
-      return localizations.phoneInvalid;
-    }
+    if (!isValidPhoneNumber(phone)) return localizations.phoneInvalid;
     return null;
   }
 

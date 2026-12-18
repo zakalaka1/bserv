@@ -317,6 +317,96 @@ describe('workNotes', () => {
   });
 });
 
+describe('todos', () => {
+  const path = 'todos/item-1';
+
+  /** A to-do as written by `addTodo`. */
+  function todoData(overrides = {}) {
+    return {
+      text: 'Order replacement filters',
+      done: false,
+      createdAt: serverTimestamp(),
+      createdBy: ADMIN_UID,
+      ...overrides,
+    };
+  }
+
+  it('lets an admin add, read, check, edit and remove an item', async () => {
+    const db = adminDb();
+
+    await assertSucceeds(setDoc(doc(db, path), todoData()));
+    await assertSucceeds(getDoc(doc(db, path)));
+    await assertSucceeds(getDocs(collection(db, 'todos')));
+
+    // Checking and unchecking writes only the flag.
+    await assertSucceeds(updateDoc(doc(db, path), { done: true }));
+    await assertSucceeds(updateDoc(doc(db, path), { done: false }));
+    // Editing writes only the text, so the item keeps its place.
+    await assertSucceeds(
+      updateDoc(doc(db, path), { text: 'Order filters and belts' }),
+    );
+
+    await assertSucceeds(deleteDoc(doc(db, path)));
+  });
+
+  it('hides the to-do list from customers and anonymous users', async () => {
+    await seedDocuments({
+      [path]: {
+        text: 'Order replacement filters',
+        done: false,
+        createdAt: Timestamp.now(),
+        createdBy: ADMIN_UID,
+      },
+    });
+
+    for (const db of [userDb(), anonDb()]) {
+      await assertFails(getDoc(doc(db, path)));
+      await assertFails(getDocs(collection(db, 'todos')));
+      await assertFails(setDoc(doc(db, 'todos/item-2'), todoData()));
+      await assertFails(updateDoc(doc(db, path), { done: true }));
+      await assertFails(deleteDoc(doc(db, path)));
+    }
+  });
+
+  it('refuses items the app never writes', async () => {
+    const db = adminDb();
+
+    // New items are always unchecked.
+    await assertFails(setDoc(doc(db, path), todoData({ done: true })));
+    // The text is a non-empty string of at most 100 characters.
+    await assertFails(setDoc(doc(db, path), todoData({ text: '' })));
+    await assertFails(
+      setDoc(doc(db, path), todoData({ text: 'n'.repeat(101) })),
+    );
+    // The creator is the signed-in admin.
+    await assertFails(setDoc(doc(db, path), todoData({ createdBy: ALICE })));
+    // No keys beyond the four the app writes.
+    await assertFails(setDoc(doc(db, path), todoData({ extra: true })));
+    await assertFails(
+      setDoc(doc(db, path), { text: 'Missing fields', done: false }),
+    );
+  });
+
+  it('refuses edits that would move or reattribute an item', async () => {
+    await seedDocuments({
+      [path]: {
+        text: 'Order replacement filters',
+        done: false,
+        createdAt: Timestamp.now(),
+        createdBy: ADMIN_UID,
+      },
+    });
+
+    const db = adminDb();
+    await assertFails(updateDoc(doc(db, path), { text: 'n'.repeat(101) }));
+    await assertFails(
+      updateDoc(doc(db, path), { text: 'Edited', done: true }),
+    );
+    await assertFails(updateDoc(doc(db, path), { createdAt: Timestamp.now() }));
+    await assertFails(updateDoc(doc(db, path), { createdBy: ALICE }));
+  });
+});
+
 describe('maintenanceReminders', () => {
   const path = 'maintenanceReminders/appointment-1__annual-boiler-service';
 
@@ -331,6 +421,7 @@ describe('maintenanceReminders', () => {
       completedOn: Timestamp.fromDate(new Date('2026-02-15T00:00:00Z')),
       dueOn: Timestamp.fromDate(new Date('2026-10-15T00:00:00Z')),
       message: 'Time for your annual boiler service.',
+      adminNote: 'Model: Lennox EL296V',
       stopped: false,
       createdAt: serverTimestamp(),
       createdBy: ADMIN_UID,
@@ -375,6 +466,15 @@ describe('maintenanceReminders', () => {
     );
   });
 
+  it('refuses admin notes longer than 2000 characters', async () => {
+    await assertFails(
+      setDoc(
+        doc(adminDb(), path),
+        reminderData({ adminNote: 'Model: ' + 'n'.repeat(2000) }),
+      ),
+    );
+  });
+
   it('lets an admin edit the message', async () => {
     await seedDocuments({ [path]: reminderData() });
 
@@ -383,14 +483,24 @@ describe('maintenanceReminders', () => {
     );
   });
 
-  it('lets an admin roll the due date forward after sending', async () => {
+  it('lets an admin mark a reminder sent without moving it', async () => {
+    await seedDocuments({ [path]: reminderData() });
+
+    await assertSucceeds(
+      updateDoc(doc(adminDb(), path), {
+        lastAction: 'sent',
+        lastActionAt: serverTimestamp(),
+      }),
+    );
+  });
+
+  it('lets an admin roll a sent reminder forward on a later day', async () => {
     await seedDocuments({ [path]: reminderData() });
 
     await assertSucceeds(
       updateDoc(doc(adminDb(), path), {
         dueOn: Timestamp.fromDate(new Date('2027-10-15T00:00:00Z')),
-        stopped: false,
-        lastAction: 'sent',
+        lastAction: 'dismissed',
         lastActionAt: serverTimestamp(),
       }),
     );
@@ -683,6 +793,66 @@ describe('appointments', () => {
       );
     });
 
+    it('lets a customer edit the phone number', async () => {
+      await assertSucceeds(
+        updateDoc(doc(userDb(), 'appointments/alice-appointment'), {
+          phone: '416-555-0199',
+          phoneDigits: '4165550199',
+        }),
+      );
+    });
+
+    it('refuses a phone edit in an unexpected format', async () => {
+      // The stored `phone` must be the app's `999-999-9999` display form and
+      // `phoneDigits` must be its ten digits.
+      await assertFails(
+        updateDoc(doc(userDb(), 'appointments/alice-appointment'), {
+          phone: '4165550199',
+          phoneDigits: '4165550199',
+        }),
+      );
+      await assertFails(
+        updateDoc(doc(userDb(), 'appointments/alice-appointment'), {
+          phone: '416-555-0199',
+          phoneDigits: '416555019',
+        }),
+      );
+    });
+
+    it('refuses a phone edit that lands on a blocked number', async () => {
+      await seedDocuments({
+        'blockedPhones/4165550199': {
+          phone: '416-555-0199',
+          blockedAt: Timestamp.now(),
+          blockedBy: ADMIN_UID,
+        },
+      });
+
+      await assertFails(
+        updateDoc(doc(userDb(), 'appointments/alice-appointment'), {
+          phone: '416-555-0199',
+          phoneDigits: '4165550199',
+        }),
+      );
+    });
+
+    it('lets a customer edit other fields while their number is blocked', async () => {
+      // A block added after the booking must not freeze the rest of the row.
+      await seedDocuments({
+        'blockedPhones/5550109999': {
+          phone: '555-010-9999',
+          blockedAt: Timestamp.now(),
+          blockedBy: ADMIN_UID,
+        },
+      });
+
+      await assertSucceeds(
+        updateDoc(doc(userDb(), 'appointments/alice-appointment'), {
+          customerName: 'Ada L.',
+        }),
+      );
+    });
+
     it('refuses a name longer than 80 characters', async () => {
       await assertFails(
         updateDoc(doc(userDb(), 'appointments/alice-appointment'), {
@@ -749,6 +919,22 @@ describe('appointments', () => {
         }),
       );
     });
+
+    it('refuses changing the service type', async () => {
+      await assertFails(
+        updateDoc(doc(userDb(), 'appointments/alice-appointment'), {
+          serviceType: 'furnace install',
+        }),
+      );
+    });
+
+    it('refuses writing the reminder flag', async () => {
+      await assertFails(
+        updateDoc(doc(userDb(), 'appointments/alice-appointment'), {
+          reminderEligible: true,
+        }),
+      );
+    });
   });
 
   describe('updates by the admin', () => {
@@ -762,6 +948,125 @@ describe('appointments', () => {
       await assertSucceeds(
         updateDoc(doc(adminDb(), 'appointments/alice-appointment'), {
           status: 'completed',
+        }),
+      );
+    });
+
+    it('refuses turning reminders on while completing', async () => {
+      await assertFails(
+        updateDoc(doc(adminDb(), 'appointments/alice-appointment'), {
+          status: 'completed',
+          reminderEligible: true,
+        }),
+      );
+    });
+
+    it('refuses a reminder flag that is not a boolean', async () => {
+      await assertSucceeds(
+        updateDoc(doc(adminDb(), 'appointments/alice-appointment'), {
+          status: 'completed',
+        }),
+      );
+      await assertFails(
+        updateDoc(doc(adminDb(), 'appointments/alice-appointment'), {
+          reminderEligible: 'yes',
+        }),
+      );
+    });
+
+    it('lets an admin clear the reminder flag when leaving completed', async () => {
+      await assertSucceeds(
+        updateDoc(doc(adminDb(), 'appointments/alice-appointment'), {
+          status: 'completed',
+        }),
+      );
+      await assertSucceeds(
+        updateDoc(doc(adminDb(), 'appointments/alice-appointment'), {
+          reminderEligible: true,
+        }),
+      );
+
+      // Going back to `scheduled` turns reminders off in the same write...
+      await assertSucceeds(
+        updateDoc(doc(adminDb(), 'appointments/alice-appointment'), {
+          status: 'scheduled',
+          reminderEligible: false,
+        }),
+      );
+
+      // ...and cancelling a flagged visit clears it the same way.
+      await assertSucceeds(
+        updateDoc(doc(adminDb(), 'appointments/alice-appointment'), {
+          status: 'completed',
+        }),
+      );
+      await assertSucceeds(
+        updateDoc(doc(adminDb(), 'appointments/alice-appointment'), {
+          reminderEligible: true,
+        }),
+      );
+      await assertSucceeds(
+        updateDoc(doc(adminDb(), 'appointments/alice-appointment'), {
+          status: 'cancelled',
+          reminderEligible: false,
+        }),
+      );
+    });
+
+    it('refuses a status change that keeps reminders on', async () => {
+      await assertSucceeds(
+        updateDoc(doc(adminDb(), 'appointments/alice-appointment'), {
+          status: 'completed',
+        }),
+      );
+      await assertSucceeds(
+        updateDoc(doc(adminDb(), 'appointments/alice-appointment'), {
+          reminderEligible: true,
+        }),
+      );
+      await assertFails(
+        updateDoc(doc(adminDb(), 'appointments/alice-appointment'), {
+          status: 'scheduled',
+        }),
+      );
+    });
+
+    it('lets an admin toggle reminders on a completed visit', async () => {
+      await assertSucceeds(
+        updateDoc(doc(adminDb(), 'appointments/alice-appointment'), {
+          status: 'completed',
+        }),
+      );
+      await assertSucceeds(
+        updateDoc(doc(adminDb(), 'appointments/alice-appointment'), {
+          reminderEligible: true,
+        }),
+      );
+      await assertSucceeds(
+        updateDoc(doc(adminDb(), 'appointments/alice-appointment'), {
+          reminderEligible: false,
+        }),
+      );
+    });
+
+    it('refuses enabling reminders on a scheduled visit', async () => {
+      await assertFails(
+        updateDoc(doc(adminDb(), 'appointments/alice-appointment'), {
+          reminderEligible: true,
+        }),
+      );
+    });
+
+    it('refuses a reminder write that also touches another field', async () => {
+      await assertSucceeds(
+        updateDoc(doc(adminDb(), 'appointments/alice-appointment'), {
+          status: 'completed',
+        }),
+      );
+      await assertFails(
+        updateDoc(doc(adminDb(), 'appointments/alice-appointment'), {
+          reminderEligible: true,
+          adminNote: 'Customer has a dog.',
         }),
       );
     });
@@ -791,6 +1096,31 @@ describe('appointments', () => {
       await assertFails(
         updateDoc(doc(adminDb(), 'appointments/alice-appointment'), {
           adminNote: 'n'.repeat(2001),
+        }),
+      );
+    });
+
+    it('lets an admin correct the service type', async () => {
+      await assertSucceeds(
+        updateDoc(doc(adminDb(), 'appointments/alice-appointment'), {
+          serviceType: 'furnace install',
+        }),
+      );
+    });
+
+    it('refuses an oversized service type', async () => {
+      await assertFails(
+        updateDoc(doc(adminDb(), 'appointments/alice-appointment'), {
+          serviceType: 's'.repeat(41),
+        }),
+      );
+    });
+
+    it('refuses a service type write that also touches another field', async () => {
+      await assertFails(
+        updateDoc(doc(adminDb(), 'appointments/alice-appointment'), {
+          serviceType: 'furnace install',
+          customerName: 'Someone Else',
         }),
       );
     });

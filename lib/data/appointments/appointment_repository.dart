@@ -50,6 +50,20 @@ String formatPhoneNumber(String input) {
   return input.trim();
 }
 
+/// The phone formats the booking form and the inline editor accept: ten
+/// digits, `999-999-9999`, or `999-9999999`.
+final _acceptedPhoneFormats = RegExp(
+  r'^(?:\d{10}|\d{3}-\d{3}-\d{4}|\d{3}-\d{7})$',
+);
+
+/// Whether [input] is a phone number in one of the [_acceptedPhoneFormats],
+/// ignoring surrounding whitespace.
+///
+/// An empty value is not a number; callers report that separately, because the
+/// booking form calls it "required" while the inline editor just refuses it.
+bool isValidPhoneNumber(String input) =>
+    _acceptedPhoneFormats.hasMatch(input.trim());
+
 /// Normalizes a postal code to `A9A 9A9` for storage (uppercase, one space
 /// after the third character). Accepts `A9A9A9` and `A9A 9A9`, any case.
 /// Input without six alphanumerics is returned trimmed and uppercased. Applying
@@ -160,6 +174,101 @@ AppointmentRecord? nextAppointmentFrom(
   return records.first;
 }
 
+/// Matches the time a slot label starts at, for example the `9 am` in
+/// `9 am - 11 am`.
+final _slotStartPattern = RegExp(
+  r'(\d{1,2})(?::(\d{2}))?\s*([ap])\.?\s*m',
+  caseSensitive: false,
+);
+
+/// The minute of the day a [timeSlot] label starts at, so slots can be ordered
+/// within one appointment date.
+///
+/// Labels such as `9 am - 11 am` and `1:30 pm - 3 pm` are stored as the
+/// customer saw them, so the start time is read back out of the text. A label
+/// without a recognisable `<hour> am/pm` time - an empty legacy value, or one
+/// written in a language this pattern cannot read - returns -1, which makes it
+/// sort after every timed slot once the order is reversed.
+int _slotStartMinutes(String timeSlot) {
+  final match = _slotStartPattern.firstMatch(timeSlot);
+  if (match == null) return -1;
+
+  var hour = int.parse(match.group(1)!);
+  final minute = int.parse(match.group(2) ?? '0');
+  if (hour < 1 || hour > 12 || minute > 59) return -1;
+
+  if (hour == 12) hour = 0;
+  if (match.group(3)!.toLowerCase() == 'p') hour += 12;
+  return hour * 60 + minute;
+}
+
+/// Chooses the customer's past appointments for the history list on the Next
+/// tab.
+///
+/// Returns appointments dated strictly before [today] and no older than three
+/// years, newest first so the earliest ends up at the bottom of the list.
+/// Appointments sharing a date are ordered by time slot, latest first, so the
+/// history reads back from the end of the day; [AppointmentRecord.createdAt]
+/// breaks any remaining tie. Time-of-day components of the date are ignored,
+/// matching [nextAppointmentFrom].
+List<AppointmentRecord> pastAppointmentsFrom(
+  Iterable<AppointmentRecord> appointments, {
+  required DateTime today,
+}) {
+  DateTime dateOnly(DateTime value) =>
+      DateTime(value.year, value.month, value.day);
+
+  final day = dateOnly(today);
+  final oldest = DateTime(day.year - 3, day.month, day.day);
+
+  final records = appointments.where((appointment) {
+    final date = dateOnly(appointment.appointmentDate);
+    return date.isBefore(day) && !date.isBefore(oldest);
+  }).toList();
+  records.sort((a, b) {
+    final byDate = dateOnly(b.appointmentDate)
+        .compareTo(dateOnly(a.appointmentDate));
+    if (byDate != 0) return byDate;
+    final bySlot = _slotStartMinutes(b.timeSlot)
+        .compareTo(_slotStartMinutes(a.timeSlot));
+    if (bySlot != 0) return bySlot;
+    return b.createdAt.compareTo(a.createdAt);
+  });
+  return records;
+}
+
+/// The oldest appointment date the no-show sweep still treats as current:
+/// [today] minus [expiryDays] days, at midnight.
+///
+/// An appointment dated on or before this day, while still `scheduled`, is
+/// considered abandoned and becomes `cancelled`; see [expiredAppointmentsFrom].
+DateTime expiredAppointmentCutoff(DateTime today, {int expiryDays = 2}) =>
+    DateTime(today.year, today.month, today.day - expiryDays);
+
+/// The `scheduled` appointments from [appointments] left untouched for at least
+/// [expiryDays] days past their appointment date.
+///
+/// These are the records the lazy no-show sweep cancels: nothing changed their
+/// status inside the window, so they count as abandoned. Time-of-day components
+/// are ignored, matching [nextAppointmentFrom], and only `scheduled` records
+/// qualify - completed, cancelled, and blocked-off entries are already settled.
+List<AppointmentRecord> expiredAppointmentsFrom(
+  Iterable<AppointmentRecord> appointments, {
+  required DateTime today,
+  int expiryDays = 2,
+}) {
+  DateTime dateOnly(DateTime value) =>
+      DateTime(value.year, value.month, value.day);
+
+  final cutoff = expiredAppointmentCutoff(today, expiryDays: expiryDays);
+  return [
+    for (final appointment in appointments)
+      if (appointment.status == 'scheduled' &&
+          !dateOnly(appointment.appointmentDate).isAfter(cutoff))
+        appointment,
+  ];
+}
+
 class AppointmentRecord {
   const AppointmentRecord({
     required this.id,
@@ -176,6 +285,7 @@ class AppointmentRecord {
     this.photoPath,
     this.adminNote = '',
     this.serviceType = '',
+    this.reminderEligible = false,
   });
 
   final String id;
@@ -197,6 +307,11 @@ class AppointmentRecord {
   /// The booked service, for example `maintain heat`; blank for older records.
   final String serviceType;
 
+  /// Whether the completed visit feeds the maintenance calendar. The admin
+  /// turns it on from the Review screen's bell; leaving `completed` clears it.
+  /// Absent on older records, which reads false.
+  final bool reminderEligible;
+
   factory AppointmentRecord.fromDocument(
     QueryDocumentSnapshot<Map<String, dynamic>> document,
   ) {
@@ -216,6 +331,7 @@ class AppointmentRecord {
       photoPath: data['photoPath'] as String?,
       adminNote: data['adminNote'] as String? ?? '',
       serviceType: data['serviceType'] as String? ?? '',
+      reminderEligible: data['reminderEligible'] as bool? ?? false,
     );
   }
 }
@@ -254,6 +370,11 @@ abstract interface class AppointmentRepository {
   /// when nothing is scheduled today or later (see [nextAppointmentFrom]).
   Stream<AppointmentRecord?> watchNextAppointment();
 
+  /// The customer's past appointments (strictly before today, within three
+  /// years), newest first and, within a day, latest time slot first; see
+  /// [pastAppointmentsFrom].
+  Stream<List<AppointmentRecord>> watchPastAppointments();
+
   /// Upcoming unavailable slots; safe for any signed-in user (no personal data).
   Stream<List<BookedSlot>> watchBookedSlots();
 
@@ -277,11 +398,16 @@ abstract interface class AppointmentRepository {
   ///
   /// A cancellation frees the slot so another customer can book it; completing
   /// the visit keeps the slot held, and moving back to `scheduled` takes it
-  /// again.
+  /// again. Leaving `completed` also clears the maintenance-reminder flag, so a
+  /// visit that is completed again starts with reminders off.
   Future<void> updateAppointmentStatus(
     AppointmentRecord appointment,
     String status,
   );
+
+  /// Turns maintenance reminders on or off for a completed appointment (admin
+  /// only), without changing its status.
+  Future<void> setReminderEligible(String appointmentId, bool eligible);
 
   /// Cancels [appointment] and leaves its slot held by a `blockedoff`
   /// placeholder, so the time stays unbookable (admin only).
@@ -295,17 +421,42 @@ abstract interface class AppointmentRepository {
   /// clears it.
   Future<void> updateAppointmentNote(String appointmentId, String note);
 
+  /// Stores a corrected service type on [appointmentId] (admin only).
+  ///
+  /// [serviceType] is the catalog's `storageValue`, for example
+  /// `furnace install`. The maintenance calendar reads the stored value when it
+  /// generates reminders, so a correction changes which reminders a completed
+  /// visit produces.
+  Future<void> updateAppointmentServiceType(
+    String appointmentId,
+    String serviceType,
+  );
+
   /// Cancels the signed-in customer's own appointment and frees its time slot
   /// so another customer can book it.
   Future<void> cancelAppointment(AppointmentRecord appointment);
 
+  /// Cancels every `scheduled` appointment that has sat untouched for at least
+  /// [expiryDays] days past its date, freeing each released slot (admin only).
+  ///
+  /// This is the lazy no-show sweep the Review screen runs when it opens, so
+  /// abandoned bookings never linger as `scheduled`. Already-settled records are
+  /// skipped, so repeated calls are harmless. Returns how many were cancelled.
+  Future<int> cancelExpiredAppointments({
+    required DateTime today,
+    int expiryDays = 2,
+  });
+
   /// Edits the signed-in customer's own appointment, changing only the fields
-  /// that are provided. A [photo] is uploaded and stored as an attachment; the
-  /// booking rules allow adding a photo only when none is stored yet.
+  /// that are provided. A [phone] is normalized to `999-999-9999` and stored
+  /// with its digits; the rules refuse a number on the block list. A [photo] is
+  /// uploaded and stored as an attachment; the booking rules allow adding a
+  /// photo only when none is stored yet.
   Future<void> updateOwnAppointment(
     String appointmentId, {
     String? customerName,
     String? issueDescription,
+    String? phone,
     XFile? photo,
   });
 }
@@ -393,6 +544,23 @@ class FirebaseAppointmentRepository implements AppointmentRepository {
         .snapshots()
         .map(
           (snapshot) => nextAppointmentFrom(
+            snapshot.docs.map(AppointmentRecord.fromDocument),
+            today: _dateOnly(DateTime.now()),
+          ),
+        );
+  }
+
+  @override
+  Stream<List<AppointmentRecord>> watchPastAppointments() {
+    final user = _auth.currentUser;
+    if (user == null) return Stream.value(const []);
+
+    return _firestore
+        .collection('appointments')
+        .where('userId', isEqualTo: user.uid)
+        .snapshots()
+        .map(
+          (snapshot) => pastAppointmentsFrom(
             snapshot.docs.map(AppointmentRecord.fromDocument),
             today: _dateOnly(DateTime.now()),
           ),
@@ -524,6 +692,9 @@ class FirebaseAppointmentRepository implements AppointmentRepository {
     final batch = _firestore.batch();
     batch.update(_firestore.collection('appointments').doc(appointment.id), {
       'status': status,
+      // Leaving `completed` clears the reminder flag, so a visit that is
+      // completed again always starts with maintenance reminders off.
+      if (status != 'completed') 'reminderEligible': false,
     });
     if (status == 'cancelled') {
       // Cancelling hands the time back, so another customer can book it.
@@ -539,6 +710,20 @@ class FirebaseAppointmentRepository implements AppointmentRepository {
       });
     }
     await batch.commit();
+  }
+
+  @override
+  Future<void> setReminderEligible(String appointmentId, bool eligible) async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw StateError('An authenticated admin user is required.');
+    }
+
+    // The flag sits in its own write so toggling it never disturbs the status
+    // or the slot's availability.
+    await _firestore.collection('appointments').doc(appointmentId).update({
+      'reminderEligible': eligible,
+    });
   }
 
   @override
@@ -583,6 +768,23 @@ class FirebaseAppointmentRepository implements AppointmentRepository {
   }
 
   @override
+  Future<void> updateAppointmentServiceType(
+    String appointmentId,
+    String serviceType,
+  ) async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw StateError('An authenticated admin user is required.');
+    }
+
+    // The service type sits in its own rule so the write only touches this
+    // field; the booking and its availability index stay as they are.
+    await _firestore.collection('appointments').doc(appointmentId).update({
+      'serviceType': serviceType.trim(),
+    });
+  }
+
+  @override
   Future<void> cancelAppointment(AppointmentRecord appointment) async {
     final user = _auth.currentUser;
     if (user == null) {
@@ -604,10 +806,58 @@ class FirebaseAppointmentRepository implements AppointmentRepository {
   }
 
   @override
+  Future<int> cancelExpiredAppointments({
+    required DateTime today,
+    int expiryDays = 2,
+  }) async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw StateError('An authenticated admin user is required.');
+    }
+
+    // A single equality filter keeps this on the automatic single-field index;
+    // the date window is applied in Dart, matching the day-by-day watchers.
+    final snapshot = await _firestore
+        .collection('appointments')
+        .where('status', isEqualTo: 'scheduled')
+        .get();
+    final expired = expiredAppointmentsFrom(
+      [
+        for (final document in snapshot.docs)
+          AppointmentRecord.fromDocument(document),
+      ],
+      today: today,
+      expiryDays: expiryDays,
+    );
+    if (expired.isEmpty) return 0;
+
+    final batch = _firestore.batch();
+    for (final appointment in expired) {
+      batch.update(_firestore.collection('appointments').doc(appointment.id), {
+        'status': 'cancelled',
+      });
+      // Releasing the slot lets another customer book the same time.
+      batch.delete(
+        _firestore
+            .collection('bookedSlots')
+            .doc(
+              _slotId(
+                _dateOnly(appointment.appointmentDate),
+                appointment.timeSlot,
+              ),
+            ),
+      );
+    }
+    await batch.commit();
+    return expired.length;
+  }
+
+  @override
   Future<void> updateOwnAppointment(
     String appointmentId, {
     String? customerName,
     String? issueDescription,
+    String? phone,
     XFile? photo,
   }) async {
     final user = _auth.currentUser;
@@ -633,6 +883,10 @@ class FirebaseAppointmentRepository implements AppointmentRepository {
         if (customerName != null) 'customerName': customerName.trim(),
         if (issueDescription != null)
           'issueDescription': issueDescription.trim(),
+        // The display form and its digits are written together so the block
+        // list keeps matching however the number was punctuated.
+        if (phone != null) 'phone': formatPhoneNumber(phone),
+        if (phone != null) 'phoneDigits': phoneDigits(phone),
         'photoPath': ?photoPath,
       };
       if (updates.isEmpty) return;
@@ -655,8 +909,15 @@ class FirebaseAppointmentRepository implements AppointmentRepository {
   /// Refuses the booking when the customer has reached a [BookingLimits] cap.
   ///
   /// Counts only the customer's own appointments; a customer with no
-  /// appointments has nothing to count and is never blocked.
+  /// appointments has nothing to count and is never blocked. Admins are
+  /// exempt (see [BookingLimits.adminsExempt]) so they can book on a
+  /// customer's behalf and create test appointments.
   Future<void> _ensureWithinBookingLimits(User user) async {
+    final token = await user.getIdTokenResult();
+    if (!BookingLimits.appliesTo(isAdmin: token.claims?['admin'] == true)) {
+      return;
+    }
+
     final snapshot = await _firestore
         .collection('appointments')
         .where('userId', isEqualTo: user.uid)

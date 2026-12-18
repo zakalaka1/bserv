@@ -147,6 +147,34 @@ class _ReviewBookingDetailsScreenState
     }
   }
 
+  /// Saves a corrected service type on [appointment]. The dropdown commits on
+  /// selection, so there is no separate save step, the same way the status
+  /// control behaves.
+  Future<void> _updateServiceType(
+    AppLocalizations localizations,
+    AppointmentRecord appointment,
+    String serviceType,
+  ) async {
+    if (_updatingAppointmentId != null) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _updatingAppointmentId = appointment.id);
+    try {
+      await widget.appointmentRepository.updateAppointmentServiceType(
+        appointment.id,
+        serviceType,
+      );
+    } catch (_) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(localizations.serviceTypeUpdateFailed)),
+        );
+    } finally {
+      if (mounted) setState(() => _updatingAppointmentId = null);
+    }
+  }
+
   /// Cancels [appointment] but leaves its time held, so the slot stays
   /// unbookable. The Block off screen lists the same slot afterwards.
   Future<void> _blockOff(
@@ -159,6 +187,32 @@ class _ReviewBookingDetailsScreenState
     setState(() => _updatingAppointmentId = appointment.id);
     try {
       await widget.appointmentRepository.blockOffAppointment(appointment);
+    } catch (_) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(localizations.statusUpdateFailed)),
+        );
+    } finally {
+      if (mounted) setState(() => _updatingAppointmentId = null);
+    }
+  }
+
+  /// Turns the maintenance-reminder flag on or off for a completed
+  /// [appointment], leaving the status and the slot untouched.
+  Future<void> _toggleReminderEligible(
+    AppLocalizations localizations,
+    AppointmentRecord appointment,
+  ) async {
+    if (_updatingAppointmentId != null) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _updatingAppointmentId = appointment.id);
+    try {
+      await widget.appointmentRepository.setReminderEligible(
+        appointment.id,
+        !appointment.reminderEligible,
+      );
     } catch (_) {
       messenger
         ..hideCurrentSnackBar()
@@ -505,11 +559,10 @@ class _ReviewBookingDetailsScreenState
 
     return [
       const Divider(height: 24),
-      if (appointment.serviceType.trim().isNotEmpty)
-        _infoRow(
-          localizations.typeOfService,
-          serviceTypeLabel(appointment.serviceType),
-        ),
+      // Blocked-off placeholders are not bookings (production filters them
+      // out), so they keep the plain card without a service type.
+      if (appointment.status != 'blockedoff')
+        _buildServiceTypeRow(localizations, appointment),
       if (appointment.customerName.trim().isNotEmpty)
         _infoRow(localizations.customerName, appointment.customerName.trim()),
       if (appointment.phone.trim().isNotEmpty)
@@ -546,6 +599,57 @@ class _ReviewBookingDetailsScreenState
           Text(label, style: theme.textTheme.labelMedium),
           const SizedBox(height: 2),
           SelectableText(value, style: theme.textTheme.bodyMedium),
+        ],
+      ),
+    );
+  }
+
+  /// The booked service as an admin-editable dropdown that saves on selection.
+  ///
+  /// The stored value is the catalog's `storageValue`. A value this build does
+  /// not know (or a legacy blank) is shown as the hint instead of being lost,
+  /// so the admin can always correct it to a catalog entry.
+  Widget _buildServiceTypeRow(
+    AppLocalizations localizations,
+    AppointmentRecord appointment,
+  ) {
+    final theme = Theme.of(context);
+    final stored = appointment.serviceType.trim();
+    final isKnown = serviceTypes.any((type) => type.storageValue == stored);
+    final isUpdating = _updatingAppointmentId == appointment.id;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(localizations.typeOfService, style: theme.textTheme.labelMedium),
+          const SizedBox(height: 2),
+          DropdownButton<String>(
+            key: ValueKey('review-service-type-${appointment.id}'),
+            value: isKnown ? stored : null,
+            isExpanded: true,
+            style: theme.textTheme.bodyMedium,
+            hint: Text(
+              stored.isEmpty
+                  ? localizations.serviceTypeNotSet
+                  : serviceTypeLabel(stored),
+              style: theme.textTheme.bodyMedium,
+            ),
+            onChanged: isUpdating
+                ? null
+                : (value) {
+                    if (value == null || value == stored) return;
+                    _updateServiceType(localizations, appointment, value);
+                  },
+            items: [
+              for (final type in serviceTypes)
+                DropdownMenuItem<String>(
+                  value: type.storageValue,
+                  child: Text(type.label),
+                ),
+            ],
+          ),
         ],
       ),
     );
@@ -736,6 +840,24 @@ class _ReviewBookingDetailsScreenState
                 : (selection) =>
                       _updateStatus(localizations, appointment, selection),
           ),
+          // The bell appears only once the visit is completed: it starts
+          // crossed (no reminders) and the admin turns reminders on here. The
+          // toggle adds or removes them without changing the status.
+          if (appointment.status == 'completed')
+            IconButton(
+              key: ValueKey('review-reminder-${timeSlot.name}'),
+              tooltip: appointment.reminderEligible
+                  ? localizations.stopReminders
+                  : localizations.sendReminders,
+              onPressed: isUpdating
+                  ? null
+                  : () => _toggleReminderEligible(localizations, appointment),
+              icon: Icon(
+                appointment.reminderEligible
+                    ? Icons.notifications_active
+                    : Icons.notifications_off_outlined,
+              ),
+            ),
           // Keeps the time for the business: the record is cancelled but the
           // slot stays unbookable instead of returning to the calendar.
           if (appointment.status == 'scheduled')
